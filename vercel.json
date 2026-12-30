@@ -2,11 +2,11 @@
   "crons": [
     {
       "path": "/api/admin/orders/cleanup-abandoned",
-      "schedule": "*/15 * * * *"
+      "schedule": "0 3 * * *"
     },
     {
       "path": "/api/admin/shipments/sync-active",
-      "schedule": "0 * * * *"
+      "schedule": "0 4 * * *"
     }
   ]
 }
