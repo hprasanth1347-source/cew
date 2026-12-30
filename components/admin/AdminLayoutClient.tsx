@@ -11,9 +11,7 @@ import {
   FolderTree,
   Tag,
   Star,
-  Users,
   BarChart3,
-  ScrollText,
   Settings,
   ExternalLink,
   ShieldCheck,
@@ -21,7 +19,12 @@ import {
   X,
   LogOut,
   ChevronRight,
+  Truck,
   Sparkles,
+  RotateCcw,
+  Users,
+  Mail,
+  FileText,
 } from "lucide-react";
 import Logo from "@/components/Logo";
 import { useAuth } from "@/context/AuthContext";
@@ -48,14 +51,19 @@ export default function AdminLayoutClient({ user, children }: AdminLayoutClientP
     { label: "Overview", href: "/admin", icon: LayoutDashboard },
     { label: "Products", href: "/admin/products", icon: Package },
     { label: "Orders", href: "/admin/orders", icon: ShoppingBag },
+    { label: "Shipments", href: "/admin/shipments", icon: Truck },
+    { label: "Returns", href: "/admin/returns", icon: RotateCcw },
     { label: "Inventory", href: "/admin/inventory", icon: Boxes },
     { label: "Categories", href: "/admin/categories", icon: FolderTree },
+    { label: "Collections", href: "/admin/collections", icon: Sparkles },
     { label: "Coupons", href: "/admin/coupons", icon: Tag },
     { label: "Reviews", href: "/admin/reviews", icon: Star },
-    { label: "Customers", href: "/admin/customers", icon: Users },
+    { label: "Customers", href: "/admin/users", icon: Users },
+    { label: "Inquiries", href: "/admin/messages", icon: Mail },
     { label: "Analytics", href: "/admin/analytics", icon: BarChart3 },
-    { label: "Audit Logs", href: "/admin/audit-logs", icon: ScrollText },
+    { label: "Audit Logs", href: "/admin/audit", icon: FileText },
     { label: "Settings", href: "/admin/settings", icon: Settings },
+    { label: "Security & 2FA", href: "/admin/security", icon: ShieldCheck },
   ];
 
   const handleLogout = async () => {
@@ -113,8 +121,8 @@ export default function AdminLayoutClient({ user, children }: AdminLayoutClientP
                 onClick={() => setMobileOpen(false)}
                 className={`flex items-center justify-between px-3.5 py-2.5 rounded-lg transition-all duration-200 group ${
                   active
-                    ? "bg-[#4B2F23] text-[#FFF9F1] font-bold border-l-4 border-[#D4AF37] shadow-sm"
-                    : "text-[#E7D6C1]/85 hover:text-[#FFF9F1] hover:bg-[#4B2F23]/60"
+                    ? "bg-[#4B2F23] text-[#FAF9F6] font-bold border-l-4 border-[#D4AF37] shadow-sm"
+                    : "text-[#E7D6C1]/85 hover:text-[#FAF9F6] hover:bg-[#4B2F23]/60"
                 }`}
               >
                 <div className="flex items-center gap-3">
@@ -141,7 +149,7 @@ export default function AdminLayoutClient({ user, children }: AdminLayoutClientP
             {user.name ? user.name.slice(0, 1).toUpperCase() : "A"}
           </div>
           <div className="flex flex-col text-xs overflow-hidden">
-            <span className="font-bold text-[#FFF9F1] truncate">{user.name || "Administrator"}</span>
+            <span className="font-bold text-[#FAF9F6] truncate">{user.name || "Administrator"}</span>
             <div className="flex items-center gap-1.5 mt-0.5">
               <span className="text-[9px] font-mono font-bold tracking-wider uppercase px-1.5 py-0.2 rounded bg-[#D4AF37]/20 text-[#D4AF37] border border-[#D4AF37]/40">
                 {user.role}
@@ -174,7 +182,7 @@ export default function AdminLayoutClient({ user, children }: AdminLayoutClientP
   return (
     <div className="min-h-screen bg-[#F7F0E6] flex text-[#2B1B14]">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex w-64 bg-[#35221A] text-[#FFF9F1] flex-col border-r border-[#4B2F23] flex-shrink-0 min-h-screen sticky top-0 h-screen overflow-y-auto">
+      <aside className="hidden lg:flex w-64 bg-[#35221A] text-[#FAF9F6] flex-col border-r border-[#4B2F23] flex-shrink-0 min-h-screen sticky top-0 h-screen overflow-y-auto">
         {sidebarContent}
       </aside>
 
@@ -185,7 +193,7 @@ export default function AdminLayoutClient({ user, children }: AdminLayoutClientP
             className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative w-72 max-w-[85vw] bg-[#35221A] text-[#FFF9F1] flex flex-col h-full z-10 shadow-2xl overflow-y-auto">
+          <aside className="relative w-72 max-w-[85vw] bg-[#35221A] text-[#FAF9F6] flex flex-col h-full z-10 shadow-2xl overflow-y-auto">
             {sidebarContent}
           </aside>
         </div>
@@ -194,7 +202,7 @@ export default function AdminLayoutClient({ user, children }: AdminLayoutClientP
       {/* Main Content Area */}
       <main className="flex-1 flex flex-col min-w-0 min-h-screen">
         {/* Top Navbar */}
-        <header className="bg-[#FFF9F1] border-b border-[#E7D6C1] py-3.5 px-4 sm:px-8 flex items-center justify-between shadow-sm sticky top-0 z-30">
+        <header className="bg-[#FAF9F6] border-b border-[#E7D6C1] py-3.5 px-4 sm:px-8 flex items-center justify-between shadow-sm sticky top-0 z-30">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setMobileOpen(true)}

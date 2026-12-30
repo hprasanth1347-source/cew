@@ -3,23 +3,34 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "node --max-old-space-size=4096 ./node_modules/next/dist/bin/next dev",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "test": "tsx --test tests/**/*.test.ts",
     "seed": "tsx prisma/seed.ts",
-    "test": "tsx --test tests/cart-and-coupons.test.ts tests/order-idempotency.test.ts"
+    "deploy:preflight": "tsx scripts/deploy-preflight.ts",
+    "db:export": "tsx scripts/migrate-sqlite-to-postgres.ts --export",
+    "db:import:pg": "tsx scripts/migrate-sqlite-to-postgres.ts --import"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.117.2",
+    "@upstash/ratelimit": "^2.2.0",
+    "@upstash/redis": "^1.39.0",
     "bcryptjs": "^3.0.3",
+    "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "firebase": "^12.19.0",
     "framer-motion": "^13.4.4",
+    "ioredis": "^6.0.0",
     "jsonwebtoken": "^9.0.3",
     "lucide-react": "^1.48.0",
+    "motion": "^13.4.4",
     "next": "14.2.35",
     "react": "^18",
     "react-dom": "^18",

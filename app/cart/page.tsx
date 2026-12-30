@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Trash2, ArrowRight, ShoppingBag, ShieldCheck, Tag } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 
@@ -40,36 +41,42 @@ export default function CartPage() {
     setApplying(false);
   };
 
-  const shippingPercent = Math.min(
-    100,
-    Math.round(((freeShippingThreshold - freeShippingShortfall) / freeShippingThreshold) * 100)
-  );
+  const shippingPercent =
+    freeShippingThreshold <= 0
+      ? 100
+      : Math.min(
+          100,
+          Math.max(0, Math.round(((freeShippingThreshold - freeShippingShortfall) / freeShippingThreshold) * 100))
+        );
 
   return (
-    <div className="pt-28 pb-20 bg-[#FFF9F1] min-h-screen">
+    <div className="pt-28 pb-20 bg-[#FAF9F6] min-h-screen text-[#121214]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="py-6 border-b border-[#E7D6C1] mb-8">
-          <h1
-            className="text-3xl sm:text-4xl font-bold tracking-tight text-[#35221A] uppercase font-serif"
-          >
-            SHOPPING CART ({itemCount})
-          </h1>
+        <div className="py-6 border-b border-[#E5E2DA] mb-8">
+          <div className="flex items-baseline justify-between">
+            <h1 className="font-display text-3xl sm:text-4xl font-black tracking-tight text-[#121214] uppercase">
+              SHOPPING BAG
+            </h1>
+            <span className="font-mono text-xs text-[#686660] tracking-widest uppercase">
+              [ {itemCount} {itemCount === 1 ? "PIECE" : "PIECES"} IN VIEW ]
+            </span>
+          </div>
         </div>
 
         {items.length === 0 ? (
-          <div className="py-24 text-center flex flex-col items-center justify-center bg-[#F7F0E6] rounded-2xl border border-[#E7D6C1] p-8 max-w-2xl mx-auto">
-            <ShoppingBag className="w-16 h-16 text-[#B89F87] mb-4 stroke-[1]" />
-            <h2 className="text-2xl font-bold font-serif text-[#35221A] uppercase tracking-wider mb-2">
-              YOUR STORY STARTS HERE
+          <div className="py-24 text-center flex flex-col items-center justify-center bg-[#FFFFFF] border border-[#E5E2DA] p-10 max-w-xl mx-auto">
+            <ShoppingBag className="w-14 h-14 text-[#A09D95] mb-5 stroke-[1.2]" />
+            <h2 className="font-display text-2xl font-black text-[#121214] uppercase tracking-tight mb-2">
+              YOUR BAG IS EMPTY
             </h2>
-            <p className="text-sm text-[#6B4633] mb-8 max-w-md">
-              Your cart is waiting for something special. Explore our latest drops and wardrobe staples.
+            <p className="text-xs sm:text-sm text-[#686660] font-sans mb-8 max-w-sm leading-relaxed">
+              Explore the current capsule collection for heavyweight essentials and architectural cuts.
             </p>
             <Link
               href="/shop"
-              className="px-8 py-3.5 bg-[#4B2F23] hover:bg-[#35221A] text-[#FFF9F1] text-xs font-bold tracking-widest uppercase rounded-full transition shadow-md"
+              className="px-8 py-4 bg-[#121214] hover:bg-[#C85A32] text-[#FAF9F5] text-xs font-mono font-bold tracking-widest uppercase transition-all shadow-sm"
             >
-              EXPLORE COLLECTION →
+              EXPLORE CATALOGUE →
             </Link>
           </div>
         ) : (
@@ -77,73 +84,80 @@ export default function CartPage() {
             {/* Items Column */}
             <div className="lg:col-span-8">
               {/* Free Shipping Alert Bar */}
-              <div className="bg-[#F1E5D5] p-4 rounded-xl border border-[#E7D6C1] mb-6 text-xs">
+              <div className="bg-[#FFFFFF] p-4 border border-[#E5E2DA] mb-6 text-xs font-mono">
                 {freeShippingShortfall > 0 ? (
-                  <p className="text-[#4B2F23] mb-2 font-medium">
-                    Add <span className="font-bold text-[#35221A]">₹{freeShippingShortfall}</span> more to unlock <span className="font-bold">FREE SHIPPING</span>
+                  <p className="text-[#121214] mb-2">
+                    Add <span className="font-bold text-[#C85A32]">₹{freeShippingShortfall}</span> more to unlock <span className="font-bold">COMPLIMENTARY SHIPPING</span>
                   </p>
                 ) : (
-                  <p className="text-green-800 font-bold mb-2">
-                    ✓ You qualify for FREE Pan-India Express Delivery!
+                  <p className="text-emerald-700 font-bold mb-2">
+                    ✓ Complimentary Pan-India Express Delivery Unlocked!
                   </p>
                 )}
-                <div className="w-full bg-[#E7D6C1] h-2 rounded-full overflow-hidden">
+                <div className="w-full bg-[#E5E2DA] h-1.5 overflow-hidden">
                   <div
-                    className="bg-[#6B4633] h-full transition-all duration-500 rounded-full"
+                    className="bg-[#C85A32] h-full transition-all duration-500"
                     style={{ width: `${shippingPercent}%` }}
                   />
                 </div>
               </div>
 
               {/* Items Table */}
-              <div className="bg-[#FFF9F1] rounded-2xl border border-[#E7D6C1] divide-y divide-[#E7D6C1] overflow-hidden">
+              <div className="bg-[#FFFFFF] border border-[#E5E2DA] divide-y divide-[#E5E2DA] overflow-hidden">
                 {items.map((item) => (
                   <div key={item.id} className="p-4 sm:p-6 flex gap-4 sm:gap-6 items-center">
-                    <div className="w-20 h-24 sm:w-24 sm:h-28 rounded-lg overflow-hidden bg-[#F1E5D5] flex-shrink-0">
-                      <img src={item.imageUrl} alt={item.productName} className="w-full h-full object-cover" />
+                    <div className="relative w-20 h-24 sm:w-24 sm:h-32 bg-[#E8E6DF] border border-[#E5E2DA] flex-shrink-0 overflow-hidden">
+                      <Image
+                        src={item.imageUrl}
+                        alt={item.productName}
+                        fill
+                        sizes="96px"
+                        unoptimized={item.imageUrl.startsWith("data:") || item.imageUrl.startsWith("blob:")}
+                        className="object-cover"
+                      />
                     </div>
 
                     <div className="flex-1 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                       <div>
                         <Link
                           href={`/products/${item.productSlug}`}
-                          className="font-semibold text-sm sm:text-base text-[#2B1B14] hover:text-[#6B4633] transition"
+                          className="font-bold text-sm sm:text-base text-[#121214] hover:text-[#C85A32] transition uppercase tracking-tight"
                         >
                           {item.productName}
                         </Link>
-                        <p className="text-xs text-[#6B4633] mt-1">
-                          Size: {item.size} • Color: {item.color}
+                        <p className="text-xs font-mono text-[#686660] mt-1 uppercase">
+                          SIZE: {item.size} · COLOR: {item.color}
                         </p>
-                        <p className="text-xs font-bold text-[#35221A] mt-2 sm:hidden">
+                        <p className="text-xs font-mono font-bold text-[#121214] mt-2 sm:hidden tabular-nums">
                           ₹{item.price.toLocaleString("en-IN")} each
                         </p>
                       </div>
 
                       {/* Quantity */}
                       <div className="flex items-center gap-4">
-                        <div className="flex items-center border border-[#B89F87] rounded-lg overflow-hidden bg-[#FFF9F1]">
+                        <div className="flex items-center border border-[#E5E2DA] bg-[#FAF9F5]">
                           <button
                             onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                            className="px-3 py-1 text-xs text-[#35221A] hover:bg-[#E7D6C1]"
+                            className="px-3 py-1.5 text-xs text-[#121214] hover:bg-[#E5E2DA] transition"
                           >
                             -
                           </button>
-                          <span className="px-3 text-xs font-bold text-[#35221A]">{item.quantity}</span>
+                          <span className="px-3 text-xs font-mono font-bold text-[#121214]">{item.quantity}</span>
                           <button
                             onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                            className="px-3 py-1 text-xs text-[#35221A] hover:bg-[#E7D6C1]"
+                            className="px-3 py-1.5 text-xs text-[#121214] hover:bg-[#E5E2DA] transition"
                           >
                             +
                           </button>
                         </div>
 
-                        <span className="hidden sm:block text-base font-bold text-[#35221A] min-w-[80px] text-right">
+                        <span className="hidden sm:block text-sm font-mono font-bold text-[#121214] min-w-[80px] text-right tabular-nums">
                           ₹{item.totalPrice.toLocaleString("en-IN")}
                         </span>
 
                         <button
                           onClick={() => removeFromCart(item.id)}
-                          className="text-[#8C7B70] hover:text-red-700 transition p-1.5"
+                          className="text-[#8E8B82] hover:text-red-700 transition p-1.5"
                           aria-label="Remove item"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -157,17 +171,17 @@ export default function CartPage() {
 
             {/* Summary Column */}
             <div className="lg:col-span-4">
-              <div className="bg-[#F7F0E6] rounded-2xl border border-[#E7D6C1] p-6 sticky top-28">
-                <h3 className="text-base font-bold font-serif uppercase tracking-wider text-[#35221A] mb-4">
-                  ORDER SUMMARY
+              <div className="bg-[#FFFFFF] border border-[#E5E2DA] p-6 sticky top-28 space-y-6">
+                <h3 className="font-display text-lg font-black uppercase tracking-tight text-[#121214]">
+                  SUMMARY LEDGER
                 </h3>
 
                 {/* Coupon Input */}
-                <div className="mb-6">
+                <div>
                   {appliedCoupon ? (
-                    <div className="flex items-center justify-between bg-[#E7D6C1]/60 border border-[#B89F87] px-3 py-2 rounded-lg text-xs">
-                      <span className="font-bold text-[#35221A] flex items-center gap-1.5">
-                        <Tag className="w-3.5 h-3.5 text-[#6B4633]" /> {appliedCoupon} applied (-₹{discount})
+                    <div className="flex items-center justify-between bg-[#F4F3EE] border border-[#E5E2DA] px-3 py-2 text-xs font-mono">
+                      <span className="font-bold text-[#121214] flex items-center gap-1.5">
+                        <Tag className="w-3.5 h-3.5 text-[#C85A32]" /> {appliedCoupon} (-₹{discount})
                       </span>
                       <button onClick={removeCoupon} className="text-xs text-red-700 font-bold hover:underline">
                         Remove
@@ -179,54 +193,54 @@ export default function CartPage() {
                         type="text"
                         value={couponInput}
                         onChange={(e) => setCouponInput(e.target.value)}
-                        placeholder="Coupon code (e.g. STORY10)"
-                        className="flex-1 bg-[#FFF9F1] border border-[#B89F87] text-xs px-3 py-2 rounded-lg text-[#35221A] uppercase focus:outline-none"
+                        placeholder="PROMO CODE"
+                        className="flex-1 bg-[#FAF9F5] border border-[#E5E2DA] text-xs font-mono px-3 py-2 text-[#121214] uppercase focus:outline-none focus:border-[#121214]"
                       />
                       <button
                         type="submit"
                         disabled={applying}
-                        className="px-4 py-2 bg-[#4B2F23] text-[#FFF9F1] text-xs font-bold rounded-lg uppercase transition hover:bg-[#35221A]"
+                        className="px-4 py-2 bg-[#121214] text-[#FAF9F5] text-xs font-mono font-bold uppercase transition hover:bg-[#C85A32]"
                       >
                         Apply
                       </button>
                     </form>
                   )}
-                  {couponErr && <p className="text-[11px] text-red-600 mt-1">{couponErr}</p>}
+                  {couponErr && <p className="text-[11px] font-mono text-red-600 mt-1">{couponErr}</p>}
                 </div>
 
-                <div className="space-y-3 text-xs sm:text-sm text-[#4B2F23] pb-4 border-b border-[#E7D6C1]">
+                <div className="space-y-3 text-xs font-mono text-[#686660] pb-5 border-b border-[#E5E2DA]">
                   <div className="flex justify-between">
-                    <span>Subtotal</span>
-                    <span className="font-bold text-[#35221A]">₹{subtotal.toLocaleString("en-IN")}</span>
+                    <span>SUBTOTAL</span>
+                    <span className="font-bold text-[#121214] tabular-nums">₹{subtotal.toLocaleString("en-IN")}</span>
                   </div>
                   {discount > 0 && (
-                    <div className="flex justify-between text-green-800 font-bold">
-                      <span>Discount</span>
-                      <span>-₹{discount.toLocaleString("en-IN")}</span>
+                    <div className="flex justify-between text-emerald-700 font-bold">
+                      <span>DISCOUNT</span>
+                      <span className="tabular-nums">-₹{discount.toLocaleString("en-IN")}</span>
                     </div>
                   )}
                   <div className="flex justify-between">
-                    <span>Shipping</span>
-                    <span>{shipping === 0 ? "FREE" : `₹${shipping}`}</span>
+                    <span>ESTIMATED SHIPPING</span>
+                    <span className="font-bold text-[#121214]">{shipping === 0 ? "COMPLIMENTARY" : `₹${shipping}`}</span>
                   </div>
                 </div>
 
-                <div className="py-4 flex justify-between text-base font-extrabold text-[#35221A]">
-                  <span>Grand Total</span>
-                  <span>₹{total.toLocaleString("en-IN")}</span>
+                <div className="flex justify-between text-base font-display font-black text-[#121214] uppercase">
+                  <span>TOTAL DUE</span>
+                  <span className="font-mono tabular-nums">₹{total.toLocaleString("en-IN")}</span>
                 </div>
 
                 <Link
                   href="/checkout"
-                  className="w-full py-4 bg-[#4B2F23] hover:bg-[#35221A] text-[#FFF9F1] text-xs font-bold tracking-widest uppercase rounded-full transition shadow-md flex items-center justify-center gap-2 mt-2"
+                  className="w-full py-4 bg-[#121214] hover:bg-[#C85A32] text-[#FAF9F5] text-xs font-mono font-bold tracking-widest uppercase transition-all shadow-sm flex items-center justify-center gap-2"
                 >
                   <span>PROCEED TO CHECKOUT</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
 
-                <div className="mt-6 flex items-center justify-center gap-2 text-[11px] text-[#6B4633]">
-                  <ShieldCheck className="w-4 h-4" />
-                  <span>256-bit SSL encrypted & Razorpay verified</span>
+                <div className="flex items-center justify-center gap-2 text-[10px] font-mono text-[#8E8B82] pt-2">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#C85A32]" />
+                  <span>256-BIT SSL ENCRYPTION · RAZORPAY VERIFIED</span>
                 </div>
               </div>
             </div>

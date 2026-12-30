@@ -1,7 +1,14 @@
 import { NextRequest } from "next/server";
+import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { errorResponse, successResponse } from "@/lib/api-response";
+import { rateLimitDistributed } from "@/lib/rate-limit";
+
+const wishlistSchema = z.object({
+  productId: z.string().min(1).max(50),
+  guestId: z.string().max(100).optional(),
+});
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +50,7 @@ export async function GET(req: NextRequest) {
       })) || [];
 
     return successResponse({ items });
-  } catch (err: any) {
+  } catch {
     return errorResponse("Failed to fetch wishlist", 500);
   }
 }
@@ -51,11 +58,31 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const user = await getCurrentUser();
-    const body = await req.json();
-    const { productId, guestId } = body;
+    const ip = req.headers.get("x-forwarded-for") || "unknown";
 
-    if (!productId) return errorResponse("Product ID is required", 400);
+    const limiter = await rateLimitDistributed(`wishlist_${ip}`, 20, 60);
+    if (!limiter.success) {
+      return errorResponse("Too many wishlist requests. Please slow down.", 429);
+    }
+
+    const body = await req.json();
+    const validated = wishlistSchema.safeParse(body);
+    if (!validated.success) {
+      return errorResponse("Invalid wishlist payload", 400);
+    }
+
+    const { productId, guestId } = validated.data;
     if (!user && !guestId) return errorResponse("Identifier required", 400);
+
+    // Verify product exists in database to prevent orphaned records / DB pollution
+    const product = await prisma.product.findUnique({
+      where: { id: productId },
+      select: { id: true, isActive: true },
+    });
+
+    if (!product || !product.isActive) {
+      return errorResponse("Product not found or unavailable", 404);
+    }
 
     let wishlist = await prisma.wishlist.findFirst({
       where: user ? { userId: user.id } : { guestId },
@@ -88,7 +115,7 @@ export async function POST(req: NextRequest) {
     }
 
     return successResponse({ isSaved, productId });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Wishlist error:", err);
     return errorResponse("Failed to update wishlist", 500);
   }

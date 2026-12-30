@@ -56,7 +56,7 @@ export async function validateCoupon(
     }
   }
 
-  // Calculate discount amount
+  // Calculate discount amount (clamped to [0, subtotal])
   let discountAmount = 0;
   if (coupon.type === "PERCENTAGE") {
     discountAmount = (subtotal * coupon.value) / 100;
@@ -68,9 +68,11 @@ export async function validateCoupon(
     discountAmount = Math.min(coupon.value, subtotal);
   }
 
+  const clampedDiscount = Math.min(Math.max(0, Math.round(discountAmount)), subtotal);
+
   return {
     valid: true,
-    discountAmount: Math.round(discountAmount),
+    discountAmount: clampedDiscount,
     coupon: {
       id: coupon.id,
       code: coupon.code,

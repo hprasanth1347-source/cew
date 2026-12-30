@@ -23,7 +23,8 @@ export async function generateMetadata({
   };
 }
 
-export const dynamic = "force-dynamic";
+// Enable Incremental Static Regeneration (ISR) with 60s revalidation
+export const revalidate = 60;
 
 export default async function ProductPage({
   params,
@@ -44,7 +45,7 @@ export default async function ProductPage({
     .slice(0, 4);
 
   return (
-    <div className="pt-20 bg-[#FFF9F1] min-h-screen">
+    <div className="pt-20 bg-[#FAF9F6] min-h-screen">
       <ProductDetailsClient
         product={product as unknown as import("@/types/product").ProductItem}
         relatedProducts={relatedProducts as unknown as import("@/types/product").ProductItem[]}

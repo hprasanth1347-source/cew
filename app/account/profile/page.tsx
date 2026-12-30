@@ -1,172 +1,389 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
-import { ArrowLeft, User, Mail, Phone, MapPin, Save, ShieldCheck } from "lucide-react";
-import { useAuth } from "@/context/AuthContext";
+import React, { useEffect, useState, useRef } from "react";
+import {
+  Upload,
+  Trash2,
+  CheckCircle2,
+  AlertCircle,
+  Calendar,
+  Mail,
+  Phone,
+  Shield,
+  Save,
+} from "lucide-react";
+import UserAvatar from "@/components/dashboard/UserAvatar";
 import { useToast } from "@/context/ToastContext";
+import { useDashboard } from "@/components/dashboard/DashboardLayout";
+import { OverviewSkeleton } from "@/components/dashboard/LoadingSkeleton";
+import ErrorState from "@/components/dashboard/ErrorState";
 
-export default function AccountProfilePage() {
-  const { user } = useAuth();
-  const { showToast } = useToast();
+interface CustomerProfileData {
+  id: string;
+  name: string | null;
+  email: string;
+  phone: string | null;
+  avatar: string | null;
+  image?: string | null;
+  role?: string;
+  status?: string;
+  emailVerified?: string | Date | null;
+  phoneVerified?: string | Date | null;
+  createdAt?: string | Date;
+}
 
-  const [name, setName] = useState(user?.name || "Arjun Sharma");
-  const [email] = useState(user?.email || "arjun@sidzil.com");
-  const [phone, setPhone] = useState("+91 98765 43210");
-  const [address, setAddress] = useState("Flat 402, High Street Residencies, Indiranagar");
-  const [city, setCity] = useState("Bengaluru");
-  const [state, setState] = useState("Karnataka");
-  const [postalCode, setPostalCode] = useState("560038");
-  const [saving, setSaving] = useState(false);
+export default function CustomerProfilePage() {
+  const { success, error: toastError } = useToast();
+  const { refreshDashboard } = useDashboard();
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaving(true);
-    setTimeout(() => {
-      setSaving(false);
-      showToast("Profile details updated successfully", "success");
-    }, 600);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [profile, setProfile] = useState<CustomerProfileData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Form states
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+
+  const fetchProfile = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/me");
+      if (!res.ok) throw new Error("Failed to load profile");
+      const json = await res.json();
+      if (json.success) {
+        setProfile(json.data.user);
+        setName(json.data.user.name || "");
+        setPhone(json.data.user.phone || "");
+      } else {
+        throw new Error(json.message || "Failed to load profile");
+      }
+    } catch (err: unknown) {
+      console.error("Profile load error:", err);
+      setError("Unable to load profile data. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  return (
-    <div className="pt-24 pb-20 bg-[#FFF9F1] min-h-screen">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6">
-        <Link
-          href="/account"
-          className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#6B4633] hover:text-[#35221A] mb-8"
-        >
-          <ArrowLeft className="w-4 h-4" /> Back to Account Dashboard
-        </Link>
+  useEffect(() => {
+    fetchProfile();
+  }, []);
 
-        <div className="bg-[#FFF9F1] border border-[#E7D6C1] rounded-3xl p-6 sm:p-10 shadow-sm space-y-8">
-          <div className="border-b border-[#E7D6C1] pb-6">
-            <h1 className="text-3xl font-serif text-[#2B1B14] tracking-tight">Personal Profile</h1>
-            <p className="text-xs text-[#6B4633] mt-1">
-              Manage your personal information, default delivery address, and communication preferences.
-            </p>
+  const handleProfileUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSaving(true);
+    try {
+      const res = await fetch("/api/me/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, phone }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        success("Profile updated successfully");
+        setProfile(data.data.user);
+        refreshDashboard();
+      } else {
+        toastError(data.message || "Failed to update profile");
+      }
+    } catch {
+      toastError("Network error. Please try again.");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleAvatarFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      toastError("Please select a valid image file (JPEG, PNG, WebP).");
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      toastError("Image file size must not exceed 10 MB.");
+      return;
+    }
+
+    setIsUploadingAvatar(true);
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+      const res = await fetch("/api/me/avatar", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        success("Profile picture updated");
+        setProfile(data.data.user);
+        refreshDashboard();
+      } else {
+        toastError(data.message || "Failed to upload avatar");
+      }
+    } catch {
+      toastError("Network error while uploading image.");
+    } finally {
+      setIsUploadingAvatar(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
+  const handleAvatarDelete = async () => {
+    setIsUploadingAvatar(true);
+    try {
+      const res = await fetch("/api/me/avatar", {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        success("Profile picture removed");
+        setProfile(data.data.user);
+        refreshDashboard();
+      } else {
+        toastError(data.message || "Failed to remove avatar");
+      }
+    } catch {
+      toastError("Network error. Please try again.");
+    } finally {
+      setIsUploadingAvatar(false);
+    }
+  };
+
+  if (loading) {
+    return <OverviewSkeleton />;
+  }
+
+  if (error || !profile) {
+    return <ErrorState message={error || undefined} onRetry={fetchProfile} />;
+  }
+
+  const joinDate = profile.createdAt
+    ? new Date(profile.createdAt).toLocaleDateString("en-IN", {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      })
+    : "Member";
+
+  return (
+    <div className="space-y-8 animate-in fade-in duration-300">
+      {/* Header */}
+      <div className="border-b border-[#E7D6C1] pb-6">
+        <span className="text-[10px] font-mono tracking-[0.25em] uppercase text-[#6B4633] font-bold">
+          MEMBER IDENTITY
+        </span>
+        <h2 className="text-2xl sm:text-3xl font-black font-serif text-[#35221A] mt-1 tracking-tight">
+          PERSONAL PROFILE
+        </h2>
+        <p className="text-xs text-[#8C7B70] mt-1 font-sans">
+          Manage your personal details, verified communications, and cloud atelier avatar.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        {/* Left Column: Personal Information Form (7 cols) */}
+        <div className="lg:col-span-7 space-y-6">
+          {/* Avatar Management Card */}
+          <div className="p-6 rounded-2xl bg-white border border-[#E7D6C1] shadow-xs space-y-4">
+            <h3 className="text-xs sm:text-sm font-bold font-serif uppercase tracking-wider text-[#35221A]">
+              PROFILE PICTURE
+            </h3>
+
+            <div className="flex flex-col sm:flex-row items-center gap-6 pt-2">
+              <div className="relative">
+                <UserAvatar
+                  src={profile.avatar || profile.image}
+                  name={profile.name}
+                  size="xl"
+                />
+                {isUploadingAvatar && (
+                  <div className="absolute inset-0 bg-black/40 rounded-full flex items-center justify-center text-white text-[10px] font-mono">
+                    Uploading...
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-2 text-center sm:text-left">
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleAvatarFileSelect}
+                    className="hidden"
+                    id="avatar-upload"
+                  />
+                  <label
+                    htmlFor="avatar-upload"
+                    className="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#35221A] hover:bg-[#4B2F23] text-[#FAF9F6] text-xs font-mono font-bold tracking-wider uppercase transition shadow-xs active:scale-95"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>Upload New Photo</span>
+                  </label>
+
+                  {(profile.avatar || profile.image) && (
+                    <button
+                      type="button"
+                      onClick={handleAvatarDelete}
+                      disabled={isUploadingAvatar}
+                      className="inline-flex items-center gap-1 px-3.5 py-2 rounded-full border border-[#D3C4AC] hover:border-[#991B1B] text-[#6B4633] hover:text-[#991B1B] text-xs font-mono font-semibold uppercase tracking-wider transition active:scale-95"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Remove</span>
+                    </button>
+                  )}
+                </div>
+
+                <p className="text-[11px] text-[#8C7B70] font-sans">
+                  JPEG, PNG, or WebP up to 10 MB. Optimized via cloud storage CDN.
+                </p>
+              </div>
+            </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* Edit Details Form */}
+          <form
+            onSubmit={handleProfileUpdate}
+            className="p-6 rounded-2xl bg-white border border-[#E7D6C1] shadow-xs space-y-4"
+          >
+            <h3 className="text-xs sm:text-sm font-bold font-serif uppercase tracking-wider text-[#35221A]">
+              PERSONAL INFORMATION
+            </h3>
+
+            <div className="space-y-4 pt-1">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B4633] mb-1">
+                <label className="text-[11px] font-mono font-bold uppercase text-[#35221A] block mb-1">
                   Full Name
                 </label>
-                <div className="relative">
-                  <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#B89F87]" />
-                  <input
-                    type="text"
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-[#E7D6C1] bg-white text-sm focus:outline-none focus:border-[#4B2F23]"
-                  />
-                </div>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Your Name"
+                  className="w-full text-xs font-sans bg-[#FAF9F6] border border-[#D3C4AC] rounded-xl px-3.5 py-2.5 text-[#35221A] focus:outline-none focus:border-[#6B4633] focus:bg-white transition"
+                />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B4633] mb-1">
-                  Email Address
+                <label className="text-[11px] font-mono font-bold uppercase text-[#35221A] block mb-1">
+                  Account Email (Primary Login)
                 </label>
                 <div className="relative">
-                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#B89F87]" />
                   <input
                     type="email"
                     disabled
-                    value={email}
-                    className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-[#E7D6C1] bg-[#F1E5D5]/50 text-sm text-[#4B2F23] cursor-not-allowed"
+                    value={profile.email}
+                    className="w-full text-xs font-mono bg-[#F7F0E6] border border-[#E7D6C1] rounded-xl px-3.5 py-2.5 text-[#8C7B70] cursor-not-allowed"
                   />
+                  <span className="absolute right-3 top-2.5 text-[10px] font-mono text-[#8C7B70] uppercase">
+                    Non-editable
+                  </span>
                 </div>
+                <p className="text-[10px] text-[#8C7B70] mt-1 font-sans">
+                  To modify your account email, please contact customer concierge.
+                </p>
               </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B4633] mb-1">
-                Phone Number
-              </label>
-              <div className="relative">
-                <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#B89F87]" />
-                <input
-                  type="text"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-[#E7D6C1] bg-white text-sm focus:outline-none focus:border-[#4B2F23]"
-                />
-              </div>
-            </div>
-
-            <div className="pt-4 border-t border-[#E7D6C1] space-y-4">
-              <h3 className="font-serif text-lg text-[#2B1B14] flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-[#6B4633]" /> Default Shipping Destination
-              </h3>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B4633] mb-1">
-                  Street Address
+                <label className="text-[11px] font-mono font-bold uppercase text-[#35221A] block mb-1">
+                  Contact Phone Number
                 </label>
                 <input
-                  type="text"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#E7D6C1] bg-white text-sm focus:outline-none focus:border-[#4B2F23]"
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+91 98765 43210"
+                  className="w-full text-xs font-mono bg-[#FAF9F6] border border-[#D3C4AC] rounded-xl px-3.5 py-2.5 text-[#35221A] focus:outline-none focus:border-[#6B4633] focus:bg-white transition"
                 />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B4633] mb-1">
-                    City
-                  </label>
-                  <input
-                    type="text"
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E7D6C1] bg-white text-sm focus:outline-none focus:border-[#4B2F23]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B4633] mb-1">
-                    State
-                  </label>
-                  <input
-                    type="text"
-                    value={state}
-                    onChange={(e) => setState(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E7D6C1] bg-white text-sm focus:outline-none focus:border-[#4B2F23]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B4633] mb-1">
-                    PIN Code
-                  </label>
-                  <input
-                    type="text"
-                    value={postalCode}
-                    onChange={(e) => setPostalCode(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl border border-[#E7D6C1] bg-white text-sm focus:outline-none focus:border-[#4B2F23]"
-                  />
-                </div>
+                <p className="text-[10px] text-[#8C7B70] mt-1 font-sans">
+                  Used for SMS order tracking and courier delivery coordination.
+                </p>
               </div>
             </div>
 
-            <div className="pt-6 border-t border-[#E7D6C1] flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-xs text-emerald-800">
-                <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                <span>Encrypted & secure</span>
-              </div>
-
+            <div className="pt-3 border-t border-[#F1E5D5] flex justify-end">
               <button
                 type="submit"
-                disabled={saving}
-                className="flex items-center gap-2 px-8 py-3 rounded-full bg-[#4B2F23] hover:bg-[#35221A] text-white text-xs font-semibold uppercase tracking-wider transition-all disabled:opacity-50"
+                disabled={isSaving}
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#35221A] hover:bg-[#4B2F23] text-[#FAF9F6] text-xs font-mono font-bold tracking-wider uppercase transition shadow-sm active:scale-95 disabled:opacity-50"
               >
-                <Save className="w-4 h-4" />
-                {saving ? "Saving..." : "Save Details"}
+                <Save className="w-3.5 h-3.5" />
+                <span>{isSaving ? "Saving..." : "Save Changes"}</span>
               </button>
             </div>
           </form>
+        </div>
+
+        {/* Right Column: Account Status & Metadata (5 cols) */}
+        <div className="lg:col-span-5 space-y-6">
+          <div className="p-6 rounded-2xl bg-white border border-[#E7D6C1] shadow-xs space-y-4">
+            <h3 className="text-xs sm:text-sm font-bold font-serif uppercase tracking-wider text-[#35221A]">
+              ACCOUNT OVERVIEW
+            </h3>
+
+            <div className="divide-y divide-[#F1E5D5] text-xs font-sans">
+              <div className="py-3 flex items-center justify-between">
+                <span className="text-[#8C7B70] flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-[#6B4633]" />
+                  <span>Member Since</span>
+                </span>
+                <span className="font-mono font-bold text-[#35221A]">{joinDate}</span>
+              </div>
+
+              <div className="py-3 flex items-center justify-between">
+                <span className="text-[#8C7B70] flex items-center gap-2">
+                  <Mail className="w-4 h-4 text-[#6B4633]" />
+                  <span>Email Verification</span>
+                </span>
+                {profile.emailVerified ? (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-mono text-[#1E562A] font-bold">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    Verified
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-mono text-[#7A5B0B] font-bold">
+                    <AlertCircle className="w-3.5 h-3.5" />
+                    Pending
+                  </span>
+                )}
+              </div>
+
+              <div className="py-3 flex items-center justify-between">
+                <span className="text-[#8C7B70] flex items-center gap-2">
+                  <Phone className="w-4 h-4 text-[#6B4633]" />
+                  <span>Phone Verification</span>
+                </span>
+                {profile.phone ? (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-mono text-[#1E562A] font-bold">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    Provided
+                  </span>
+                ) : (
+                  <span className="text-[11px] font-mono text-[#8C7B70]">Not added</span>
+                )}
+              </div>
+
+              <div className="py-3 flex items-center justify-between">
+                <span className="text-[#8C7B70] flex items-center gap-2">
+                  <Shield className="w-4 h-4 text-[#6B4633]" />
+                  <span>Account Tier</span>
+                </span>
+                <span className="font-mono font-bold text-[#35221A] uppercase tracking-wider">
+                  {profile.role === "SUPER_ADMIN" || profile.role === "ADMIN" ? "Atelier Executive" : "Standard Member"}
+                </span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>

@@ -24,7 +24,7 @@ export default async function AdminOrdersPage() {
         </p>
       </div>
 
-      <AdminOrdersClient initialOrders={orders as any} />
+      <AdminOrdersClient initialOrders={orders} />
     </div>
   );
 }

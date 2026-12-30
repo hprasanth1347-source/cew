@@ -26,7 +26,7 @@ export default function SizeGuideModal({ isOpen, onClose, categoryName = "T-Shir
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
       <div className="absolute inset-0" onClick={onClose} />
-      <div className="relative z-10 w-full max-w-2xl bg-[#FFF9F1] rounded-2xl p-6 sm:p-8 shadow-2xl border border-[#E7D6C1] text-[#2B1B14]">
+      <div className="relative z-10 w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-[#FAF9F6] rounded-2xl p-6 sm:p-8 shadow-2xl border border-[#E7D6C1] text-[#2B1B14]">
         <div className="flex items-center justify-between border-b border-[#E7D6C1] pb-4 mb-6">
           <div>
             <h3 className="text-xl font-bold font-serif uppercase tracking-wider text-[#35221A]">
@@ -38,7 +38,7 @@ export default function SizeGuideModal({ isOpen, onClose, categoryName = "T-Shir
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-full bg-[#E7D6C1] hover:bg-[#6B4633] hover:text-[#FFF9F1] transition"
+            className="p-1.5 rounded-full bg-[#E7D6C1] hover:bg-[#6B4633] hover:text-[#FAF9F6] transition"
           >
             <X className="w-5 h-5" />
           </button>
@@ -50,7 +50,7 @@ export default function SizeGuideModal({ isOpen, onClose, categoryName = "T-Shir
             <button
               onClick={() => setUnit("inches")}
               className={`px-3 py-1 rounded-md transition ${
-                unit === "inches" ? "bg-[#4B2F23] text-[#FFF9F1]" : "text-[#4B2F23] hover:bg-[#E7D6C1]"
+                unit === "inches" ? "bg-[#4B2F23] text-[#FAF9F6]" : "text-[#4B2F23] hover:bg-[#E7D6C1]"
               }`}
             >
               Inches
@@ -58,7 +58,7 @@ export default function SizeGuideModal({ isOpen, onClose, categoryName = "T-Shir
             <button
               onClick={() => setUnit("cm")}
               className={`px-3 py-1 rounded-md transition ${
-                unit === "cm" ? "bg-[#4B2F23] text-[#FFF9F1]" : "text-[#4B2F23] hover:bg-[#E7D6C1]"
+                unit === "cm" ? "bg-[#4B2F23] text-[#FAF9F6]" : "text-[#4B2F23] hover:bg-[#E7D6C1]"
               }`}
             >
               CM

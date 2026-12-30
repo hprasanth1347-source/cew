@@ -5,7 +5,7 @@ import { SidzilIcon } from "@/components/Logo";
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen bg-[#FFF9F1] flex flex-col items-center justify-center px-4 text-center">
+    <div className="min-h-screen bg-[#FAF9F6] flex flex-col items-center justify-center px-4 text-center">
       <SidzilIcon className="w-16 h-16 text-[#6B4633] mb-6 animate-pulse" />
       <span className="text-xs font-mono tracking-[0.3em] text-[#6B4633] uppercase">
         ERROR 404
@@ -20,7 +20,7 @@ export default function NotFound() {
       </p>
       <Link
         href="/"
-        className="inline-flex items-center gap-2 px-8 py-3.5 bg-[#4B2F23] hover:bg-[#35221A] text-[#FFF9F1] text-xs font-bold tracking-widest uppercase rounded-full transition shadow-md"
+        className="inline-flex items-center gap-2 px-8 py-3.5 bg-[#4B2F23] hover:bg-[#35221A] text-[#FAF9F6] text-xs font-bold tracking-widest uppercase rounded-full transition shadow-md"
       >
         <ArrowLeft className="w-4 h-4" />
         <span>RETURN TO HOMEPAGE</span>

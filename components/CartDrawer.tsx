@@ -1,15 +1,15 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence } from "motion/react";
 import { X, Trash2, ShoppingBag, ArrowRight, Tag } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 
 export default function CartDrawer() {
   const pathname = usePathname();
-  if (pathname?.startsWith("/admin")) return null;
 
   const {
     isCartOpen,
@@ -33,6 +33,17 @@ export default function CartDrawer() {
   const [applying, setApplying] = useState(false);
   const [couponErr, setCouponErr] = useState("");
 
+  useEffect(() => {
+    if (!isCartOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeCart();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isCartOpen, closeCart]);
+
+  if (pathname?.startsWith("/admin")) return null;
+
   const handleApplyCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!couponInput.trim()) return;
@@ -48,10 +59,13 @@ export default function CartDrawer() {
     setApplying(false);
   };
 
-  const shippingPercent = Math.min(
-    100,
-    Math.round(((freeShippingThreshold - freeShippingShortfall) / freeShippingThreshold) * 100)
-  );
+  const shippingPercent =
+    freeShippingThreshold <= 0
+      ? 100
+      : Math.min(
+          100,
+          Math.max(0, Math.round(((freeShippingThreshold - freeShippingShortfall) / freeShippingThreshold) * 100))
+        );
 
   return (
     <AnimatePresence>
@@ -67,19 +81,19 @@ export default function CartDrawer() {
           />
 
           {/* Drawer container */}
-          <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
+          <div className="fixed inset-y-0 right-0 max-w-full flex pl-0 sm:pl-10">
             <motion.div
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
               transition={{ type: "spring", damping: 30, stiffness: 300 }}
-              className="w-screen max-w-md bg-[#FFF9F1] text-[#2B1B14] flex flex-col justify-between shadow-2xl border-l border-[#E7D6C1]"
+              className="w-screen max-w-md bg-[#FAF9F6] text-[#2B1B14] flex flex-col justify-between shadow-2xl border-l border-[#E7D6C1]"
             >
               {/* Top Drawer Header */}
-              <div className="p-6 border-b border-[#E7D6C1] flex items-center justify-between bg-[#F7F0E6]">
+              <div className="p-4 sm:p-6 border-b border-[#E7D6C1] flex items-center justify-between bg-[#F7F0E6]">
                 <div className="flex items-center gap-2">
                   <ShoppingBag className="w-5 h-5 text-[#6B4633]" />
-                  <h2 className="text-lg font-bold font-serif uppercase tracking-wider text-[#35221A]">
+                  <h2 className="text-base sm:text-lg font-bold font-serif uppercase tracking-wider text-[#35221A]">
                     YOUR CART ({itemCount})
                   </h2>
                 </div>
@@ -125,7 +139,7 @@ export default function CartDrawer() {
                     <Link
                       href="/shop"
                       onClick={closeCart}
-                      className="px-6 py-2.5 bg-[#4B2F23] hover:bg-[#35221A] text-[#FFF9F1] text-xs font-bold tracking-widest uppercase rounded-full transition shadow"
+                      className="px-6 py-2.5 bg-[#4B2F23] hover:bg-[#35221A] text-[#FAF9F6] text-xs font-bold tracking-widest uppercase rounded-full transition shadow"
                     >
                       SHOP NOW →
                     </Link>
@@ -134,11 +148,14 @@ export default function CartDrawer() {
                   items.map((item) => (
                     <div key={item.id} className="py-4 flex gap-4">
                       {/* Image */}
-                      <div className="w-20 h-24 rounded-lg overflow-hidden bg-[#F1E5D5] flex-shrink-0">
-                        <img
+                      <div className="relative w-20 h-24 rounded-lg overflow-hidden bg-[#F1E5D5] flex-shrink-0">
+                        <Image
                           src={item.imageUrl}
                           alt={item.productName}
-                          className="w-full h-full object-cover"
+                          fill
+                          sizes="80px"
+                          unoptimized={item.imageUrl.startsWith("data:") || item.imageUrl.startsWith("blob:")}
+                          className="object-cover"
                         />
                       </div>
 
@@ -164,7 +181,7 @@ export default function CartDrawer() {
 
                         <div className="flex justify-between items-center mt-3">
                           {/* Quantity Selector */}
-                          <div className="flex items-center border border-[#B89F87] rounded-md overflow-hidden bg-[#FFF9F1]">
+                          <div className="flex items-center border border-[#B89F87] rounded-md overflow-hidden bg-[#FAF9F6]">
                             <button
                               onClick={() => updateQuantity(item.id, item.quantity - 1)}
                               className="px-2 py-0.5 text-xs text-[#35221A] hover:bg-[#E7D6C1]"
@@ -195,7 +212,7 @@ export default function CartDrawer() {
 
               {/* Bottom Checkout Actions */}
               {items.length > 0 && (
-                <div className="p-6 bg-[#F7F0E6] border-t border-[#E7D6C1]">
+                <div className="p-4 sm:p-6 bg-[#F7F0E6] border-t border-[#E7D6C1] pb-safe">
                   {/* Coupon Input */}
                   <div className="mb-4">
                     {appliedCoupon ? (
@@ -217,12 +234,12 @@ export default function CartDrawer() {
                           value={couponInput}
                           onChange={(e) => setCouponInput(e.target.value)}
                           placeholder="Coupon code (e.g. STORY10)"
-                          className="flex-1 bg-[#FFF9F1] border border-[#B89F87] text-xs px-3 py-2 rounded-lg text-[#35221A] uppercase focus:outline-none"
+                          className="flex-1 bg-[#FAF9F6] border border-[#B89F87] text-xs px-3 py-2 rounded-lg text-[#35221A] uppercase focus:outline-none"
                         />
                         <button
                           type="submit"
                           disabled={applying}
-                          className="px-4 py-2 bg-[#4B2F23] text-[#FFF9F1] text-xs font-bold rounded-lg uppercase transition hover:bg-[#35221A]"
+                          className="px-4 py-2 bg-[#4B2F23] text-[#FAF9F6] text-xs font-bold rounded-lg uppercase transition hover:bg-[#35221A]"
                         >
                           Apply
                         </button>
@@ -257,7 +274,7 @@ export default function CartDrawer() {
                   <Link
                     href="/checkout"
                     onClick={closeCart}
-                    className="w-full py-3.5 bg-[#4B2F23] hover:bg-[#35221A] text-[#FFF9F1] text-xs font-bold tracking-widest uppercase rounded-full transition shadow-md flex items-center justify-center gap-2"
+                    className="w-full py-3.5 bg-[#4B2F23] hover:bg-[#35221A] text-[#FAF9F6] text-xs font-bold tracking-widest uppercase rounded-full transition shadow-md flex items-center justify-center gap-2"
                   >
                     <span>PROCEED TO CHECKOUT</span>
                     <ArrowRight className="w-4 h-4" />

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { motion, Variants } from "framer-motion";
+import { motion, type Variants } from "motion/react";
 
 export type AnimationType =
   | "fade-up"
@@ -12,6 +12,8 @@ export type AnimationType =
   | "scale-up"
   | "zoom-in";
 
+type ViewportMargin = NonNullable<React.ComponentProps<typeof motion.div>["viewport"]>["margin"];
+
 interface ScrollRevealProps {
   children: React.ReactNode;
   animation?: AnimationType;
@@ -20,7 +22,7 @@ interface ScrollRevealProps {
   distance?: number;
   className?: string;
   style?: React.CSSProperties;
-  viewportMargin?: string;
+  viewportMargin?: ViewportMargin;
   once?: boolean;
 }
 
@@ -81,7 +83,7 @@ export function ScrollReveal({
     <motion.div
       initial="hidden"
       whileInView="visible"
-      viewport={{ once, margin: viewportMargin as any }}
+      viewport={{ once, margin: viewportMargin }}
       variants={variants}
       transition={{
         duration,
@@ -103,7 +105,7 @@ interface ScrollStaggerProps {
   delayChildren?: number;
   className?: string;
   style?: React.CSSProperties;
-  viewportMargin?: string;
+  viewportMargin?: ViewportMargin;
   once?: boolean;
 }
 
@@ -131,7 +133,7 @@ export function ScrollStagger({
     <motion.div
       initial="hidden"
       whileInView="visible"
-      viewport={{ once, margin: viewportMargin as any }}
+      viewport={{ once, margin: viewportMargin }}
       variants={containerVariants}
       className={className}
       style={style}

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Tag, Plus, Trash2, Calendar, Check, Percent, IndianRupee, AlertCircle } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Tag, Plus, Trash2, Calendar, Pencil, Power } from "lucide-react";
 import { useToast } from "@/context/ToastContext";
 
 interface CouponItem {
@@ -19,26 +19,30 @@ interface CouponItem {
   createdAt: string;
 }
 
+const EMPTY_FORM = {
+  code: "",
+  type: "PERCENTAGE" as "PERCENTAGE" | "FIXED",
+  value: 10,
+  minOrderAmount: "",
+  maxDiscountAmount: "",
+  expiresAt: "",
+  usageLimit: "",
+  perUserLimit: 1,
+  isActive: true,
+};
+
 export default function AdminCouponsPage() {
   const [coupons, setCoupons] = useState<CouponItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
   const { showToast } = useToast();
 
-  const [form, setForm] = useState({
-    code: "",
-    type: "PERCENTAGE" as "PERCENTAGE" | "FIXED",
-    value: 10,
-    minOrderAmount: "",
-    maxDiscountAmount: "",
-    expiresAt: "",
-    usageLimit: "",
-    perUserLimit: 1,
-    isActive: true,
-  });
+  const [form, setForm] = useState(EMPTY_FORM);
 
-  const fetchCoupons = async () => {
+  const fetchCoupons = useCallback(async () => {
     setLoading(true);
     try {
       const res = await fetch("/api/admin/coupons");
@@ -51,13 +55,35 @@ export default function AdminCouponsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [showToast]);
 
   useEffect(() => {
     fetchCoupons();
-  }, []);
+  }, [fetchCoupons]);
 
-  const handleCreateCoupon = async (e: React.FormEvent) => {
+  const openCreateModal = () => {
+    setEditingId(null);
+    setForm(EMPTY_FORM);
+    setShowModal(true);
+  };
+
+  const openEditModal = (coupon: CouponItem) => {
+    setEditingId(coupon.id);
+    setForm({
+      code: coupon.code,
+      type: coupon.type,
+      value: coupon.value,
+      minOrderAmount: coupon.minOrderAmount !== null ? String(coupon.minOrderAmount) : "",
+      maxDiscountAmount: coupon.maxDiscountAmount !== null ? String(coupon.maxDiscountAmount) : "",
+      expiresAt: coupon.expiresAt ? new Date(coupon.expiresAt).toISOString().slice(0, 10) : "",
+      usageLimit: coupon.usageLimit !== null ? String(coupon.usageLimit) : "",
+      perUserLimit: coupon.perUserLimit,
+      isActive: coupon.isActive,
+    });
+    setShowModal(true);
+  };
+
+  const handleSaveCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.code.trim()) {
       showToast("Coupon code is required", "error");
@@ -67,46 +93,68 @@ export default function AdminCouponsPage() {
     setSubmitting(true);
     try {
       const payload = {
+        ...(editingId ? { id: editingId } : {}),
         code: form.code.trim().toUpperCase(),
         type: form.type,
         value: Number(form.value),
-        minOrderAmount: form.minOrderAmount ? Number(form.minOrderAmount) : undefined,
-        maxDiscountAmount: form.maxDiscountAmount ? Number(form.maxDiscountAmount) : undefined,
-        expiresAt: form.expiresAt ? new Date(form.expiresAt).toISOString() : undefined,
-        usageLimit: form.usageLimit ? Number(form.usageLimit) : undefined,
-        perUserLimit: Number(form.perUserLimit),
+        minOrderAmount: form.minOrderAmount ? Number(form.minOrderAmount) : editingId ? null : undefined,
+        maxDiscountAmount: form.maxDiscountAmount ? Number(form.maxDiscountAmount) : editingId ? null : undefined,
+        expiresAt: form.expiresAt ? new Date(form.expiresAt).toISOString() : editingId ? null : undefined,
+        usageLimit: form.usageLimit ? Number(form.usageLimit) : editingId ? null : undefined,
+        perUserLimit: Number(form.perUserLimit) || 1,
         isActive: form.isActive,
       };
 
       const res = await fetch("/api/admin/coupons", {
-        method: "POST",
+        method: editingId ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
 
       const data = await res.json();
-      if (data.success) {
-        showToast(`Coupon ${payload.code} created!`, "success");
+      if (res.ok && data.success) {
+        showToast(
+          editingId ? `Coupon ${payload.code} updated!` : `Coupon ${payload.code} created!`,
+          "success"
+        );
         setShowModal(false);
-        setForm({
-          code: "",
-          type: "PERCENTAGE",
-          value: 10,
-          minOrderAmount: "",
-          maxDiscountAmount: "",
-          expiresAt: "",
-          usageLimit: "",
-          perUserLimit: 1,
-          isActive: true,
-        });
+        setEditingId(null);
+        setForm(EMPTY_FORM);
         fetchCoupons();
       } else {
-        showToast(data.error || "Failed to create coupon", "error");
+        showToast(data.message || data.error || "Failed to save coupon", "error");
       }
     } catch {
-      showToast("Network error creating coupon", "error");
+      showToast("Network error saving coupon", "error");
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleToggleActive = async (coupon: CouponItem) => {
+    setTogglingId(coupon.id);
+    try {
+      const res = await fetch("/api/admin/coupons", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: coupon.id, isActive: !coupon.isActive }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setCoupons((prev) =>
+          prev.map((c) => (c.id === coupon.id ? { ...c, isActive: !coupon.isActive } : c))
+        );
+        showToast(
+          `Coupon ${coupon.code} ${!coupon.isActive ? "activated" : "deactivated"}`,
+          "success"
+        );
+      } else {
+        showToast(data.message || data.error || "Failed to update coupon", "error");
+      }
+    } catch {
+      showToast("Network error updating coupon", "error");
+    } finally {
+      setTogglingId(null);
     }
   };
 
@@ -116,11 +164,16 @@ export default function AdminCouponsPage() {
     try {
       const res = await fetch(`/api/admin/coupons?id=${id}`, { method: "DELETE" });
       const data = await res.json();
-      if (data.success) {
-        showToast(`Coupon ${code} removed`, "success");
-        setCoupons((prev) => prev.filter((c) => c.id !== id));
+      if (res.ok && data.success) {
+        if (data.data?.deactivated) {
+          showToast(data.data.message || `Coupon ${code} deactivated`, "info");
+          setCoupons((prev) => prev.map((c) => (c.id === id ? { ...c, isActive: false } : c)));
+        } else {
+          showToast(`Coupon ${code} removed`, "success");
+          setCoupons((prev) => prev.filter((c) => c.id !== id));
+        }
       } else {
-        showToast(data.error || "Failed to delete coupon", "error");
+        showToast(data.message || data.error || "Failed to delete coupon", "error");
       }
     } catch {
       showToast("Network error deleting coupon", "error");
@@ -132,15 +185,15 @@ export default function AdminCouponsPage() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#E7D6C1] pb-6">
         <div>
-          <h1 className="text-3xl font-serif tracking-tight text-[#2B1B14]">Promotions & Coupons</h1>
+          <h1 className="text-3xl font-serif tracking-tight text-[#2B1B14]">Promotions &amp; Coupons</h1>
           <p className="text-sm text-[#6B4633] mt-1">
-            Create and track promotional discount campaigns with dynamic redemption limits.
+            Create, edit, activate/pause, and track promotional discount campaigns.
           </p>
         </div>
 
         <button
-          onClick={() => setShowModal(true)}
-          className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#4B2F23] text-white text-xs font-semibold uppercase tracking-wider hover:bg-[#35221A] transition-colors"
+          onClick={openCreateModal}
+          className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#4B2F23] text-white text-xs font-semibold uppercase tracking-wider hover:bg-[#35221A] transition-colors self-start md:self-auto"
         >
           <Plus className="w-4 h-4" />
           Create New Coupon
@@ -151,12 +204,12 @@ export default function AdminCouponsPage() {
       {loading ? (
         <div className="py-20 text-center text-[#B89F87]">Loading active promotions...</div>
       ) : coupons.length === 0 ? (
-        <div className="py-20 text-center bg-[#FFF9F1] border border-[#E7D6C1] rounded-2xl">
+        <div className="py-20 text-center bg-[#FAF9F6] border border-[#E7D6C1] rounded-2xl">
           <Tag className="w-12 h-12 mx-auto text-[#B89F87] mb-3" />
           <h3 className="font-serif text-lg text-[#2B1B14]">No Coupons Created</h3>
           <p className="text-sm text-[#6B4633] mt-1 mb-4">Launch your first promotional code to drive conversions.</p>
           <button
-            onClick={() => setShowModal(true)}
+            onClick={openCreateModal}
             className="px-6 py-2.5 bg-[#4B2F23] text-white text-xs font-semibold uppercase tracking-wider rounded-full"
           >
             Create Coupon
@@ -170,7 +223,7 @@ export default function AdminCouponsPage() {
             return (
               <div
                 key={coupon.id}
-                className="bg-[#FFF9F1] border border-[#E7D6C1] rounded-2xl p-6 relative overflow-hidden flex flex-col justify-between hover:shadow-md transition-shadow"
+                className="bg-[#FAF9F6] border border-[#E7D6C1] rounded-2xl p-6 relative overflow-hidden flex flex-col justify-between hover:shadow-md transition-shadow"
               >
                 <div>
                   <div className="flex items-center justify-between mb-4">
@@ -179,13 +232,34 @@ export default function AdminCouponsPage() {
                       {coupon.code}
                     </span>
 
-                    <button
-                      onClick={() => handleDelete(coupon.id, coupon.code)}
-                      className="p-1.5 text-stone-400 hover:text-red-600 transition-colors"
-                      title="Delete Coupon"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={() => handleToggleActive(coupon)}
+                        disabled={togglingId === coupon.id}
+                        className={`p-1.5 rounded transition-colors ${
+                          coupon.isActive
+                            ? "text-emerald-700 hover:bg-emerald-50"
+                            : "text-stone-400 hover:bg-stone-100"
+                        }`}
+                        title={coupon.isActive ? "Pause Coupon" : "Activate Coupon"}
+                      >
+                        <Power className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => openEditModal(coupon)}
+                        className="p-1.5 text-[#6B4633] hover:text-[#2B1B14] hover:bg-[#E7D6C1]/60 rounded transition-colors"
+                        title="Edit Coupon"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(coupon.id, coupon.code)}
+                        className="p-1.5 text-stone-400 hover:text-red-600 transition-colors"
+                        title="Delete Coupon"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
 
                   <div className="text-2xl font-bold text-[#2B1B14] mb-1">
@@ -193,10 +267,10 @@ export default function AdminCouponsPage() {
                   </div>
 
                   <div className="text-xs text-[#6B4633] space-y-1 mb-4">
-                    {coupon.minOrderAmount && (
+                    {coupon.minOrderAmount !== null && (
                       <p>• Min. order: ₹{coupon.minOrderAmount.toLocaleString("en-IN")}</p>
                     )}
-                    {coupon.maxDiscountAmount && (
+                    {coupon.maxDiscountAmount !== null && (
                       <p>• Max. cap: ₹{coupon.maxDiscountAmount.toLocaleString("en-IN")}</p>
                     )}
                     {coupon.expiresAt && (
@@ -234,10 +308,12 @@ export default function AdminCouponsPage() {
       {/* Modal */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="bg-[#FFF9F1] border border-[#E7D6C1] rounded-3xl max-w-lg w-full p-8 shadow-2xl space-y-6">
-            <h2 className="text-2xl font-serif text-[#2B1B14]">Create Discount Coupon</h2>
+          <div className="bg-[#FAF9F6] border border-[#E7D6C1] rounded-3xl max-w-lg w-full p-8 shadow-2xl space-y-6">
+            <h2 className="text-2xl font-serif text-[#2B1B14]">
+              {editingId ? "Edit Discount Coupon" : "Create Discount Coupon"}
+            </h2>
 
-            <form onSubmit={handleCreateCoupon} className="space-y-4">
+            <form onSubmit={handleSaveCoupon} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B4633] mb-1">
                   Coupon Code *
@@ -259,7 +335,7 @@ export default function AdminCouponsPage() {
                   </label>
                   <select
                     value={form.type}
-                    onChange={(e) => setForm({ ...form, type: e.target.value as any })}
+                    onChange={(e) => setForm({ ...form, type: e.target.value as "PERCENTAGE" | "FIXED" })}
                     className="w-full px-4 py-2.5 rounded-xl border border-[#E7D6C1] bg-white text-sm focus:outline-none focus:border-[#4B2F23]"
                   >
                     <option value="PERCENTAGE">Percentage (%)</option>
@@ -341,16 +417,28 @@ export default function AdminCouponsPage() {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B4633] mb-1">
-                  Expiry Date
+              <div className="grid grid-cols-2 gap-4 items-center">
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B4633] mb-1">
+                    Expiry Date
+                  </label>
+                  <input
+                    type="date"
+                    value={form.expiresAt}
+                    onChange={(e) => setForm({ ...form, expiresAt: e.target.value })}
+                    className="w-full px-4 py-2.5 rounded-xl border border-[#E7D6C1] bg-white text-sm focus:outline-none focus:border-[#4B2F23]"
+                  />
+                </div>
+
+                <label className="flex items-center gap-2.5 pt-5 text-xs font-semibold text-[#2B1B14] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.isActive}
+                    onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
+                    className="w-4 h-4 accent-[#4B2F23] rounded"
+                  />
+                  Coupon Active Immediately
                 </label>
-                <input
-                  type="date"
-                  value={form.expiresAt}
-                  onChange={(e) => setForm({ ...form, expiresAt: e.target.value })}
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#E7D6C1] bg-white text-sm focus:outline-none focus:border-[#4B2F23]"
-                />
               </div>
 
               <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#E7D6C1]">
@@ -366,7 +454,7 @@ export default function AdminCouponsPage() {
                   disabled={submitting}
                   className="px-6 py-2.5 rounded-full bg-[#4B2F23] text-white text-xs font-semibold uppercase tracking-wider hover:bg-[#35221A] disabled:opacity-50"
                 >
-                  {submitting ? "Creating..." : "Save Coupon"}
+                  {submitting ? "Saving..." : editingId ? "Update Coupon" : "Save Coupon"}
                 </button>
               </div>
             </form>

@@ -1,10 +1,13 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
+import { isStaffRole } from "@/lib/rbac";
 import { createOrder } from "@/server/orders";
+import { triggerOpportunisticAbandonedCleanup } from "@/server/order-cleanup";
+import { isStoreMaintenanceMode } from "@/server/shipping-config";
 import { sendEmail, generateOrderConfirmationEmail } from "@/server/email";
 import { errorResponse, successResponse } from "@/lib/api-response";
-import { rateLimit } from "@/lib/rate-limit";
+import { RateLimiters } from "@/lib/rate-limit";
 import { prisma } from "@/lib/prisma";
 
 const checkoutSchema = z.object({
@@ -25,20 +28,31 @@ const checkoutSchema = z.object({
   ).min(1, "Cart cannot be empty"),
   couponCode: z.string().optional(),
   notes: z.string().optional(),
-  gateway: z.enum(["RAZORPAY", "COD", "DEMO"]).default("RAZORPAY"),
+  gateway: z.enum(["RAZORPAY", "COD"]).default("RAZORPAY"),
   idempotencyKey: z.string().optional(),
   saveAddress: z.boolean().optional(),
 });
 
 export async function POST(req: NextRequest) {
   try {
+    triggerOpportunisticAbandonedCleanup();
+
+    const user = await getCurrentUser();
     const ip = req.headers.get("x-forwarded-for") || "unknown";
-    const limiter = rateLimit(`checkout_${ip}`, 10, 60);
+    const limiter = await RateLimiters.checkout(ip, user?.id);
     if (!limiter.success) {
       return errorResponse("Too many checkout requests. Please try again shortly.", 429);
     }
 
-    const user = await getCurrentUser();
+    if (await isStoreMaintenanceMode()) {
+      if (!user || !isStaffRole(user.role)) {
+        return errorResponse(
+          "Storefront is temporarily undergoing scheduled maintenance. Checkout is paused.",
+          503
+        );
+      }
+    }
+
     const body = await req.json();
     const validated = checkoutSchema.safeParse(body);
 
@@ -92,7 +106,7 @@ export async function POST(req: NextRequest) {
       gateway: data.gateway,
     });
 
-    // If COD or DEMO completed directly, send confirmation email
+    // If COD completed directly, send confirmation email
     if (data.gateway === "COD") {
       sendEmail({
         to: order.customerEmail,
@@ -101,7 +115,7 @@ export async function POST(req: NextRequest) {
           orderNumber: order.orderNumber,
           customerName: order.customerName,
           total: order.total,
-          items: order.items.map((i: any) => ({
+          items: order.items.map((i) => ({
             productName: i.productName,
             variantInfo: i.variantInfo,
             quantity: i.quantity,
@@ -118,8 +132,8 @@ export async function POST(req: NextRequest) {
       status: order.status,
       isDuplicate,
     });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Checkout error:", err);
-    return errorResponse(err.message || "Failed to process checkout", 400);
+    return errorResponse(err instanceof Error ? err.message : "Failed to process checkout", 400);
   }
 }

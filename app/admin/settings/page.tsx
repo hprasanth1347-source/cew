@@ -1,21 +1,23 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
-  Sliders,
   ShieldCheck,
-  Mail,
   CreditCard,
-  Bell,
   Save,
   CheckCircle2,
   RefreshCw,
   Image as ImageIcon,
   Type,
-  FileText,
 } from "lucide-react";
 import { useToast } from "@/context/ToastContext";
 import { useBrand } from "@/context/BrandContext";
+import {
+  DEFAULT_FREE_SHIPPING_THRESHOLD,
+  DEFAULT_STANDARD_SHIPPING_FEE,
+  DEFAULT_SUPPORT_EMAIL,
+  DEFAULT_SUPPORT_PHONE,
+} from "@/lib/shipping-constants";
 
 export default function AdminSettingsPage() {
   const { showToast } = useToast();
@@ -23,6 +25,7 @@ export default function AdminSettingsPage() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [cleaningImages, setCleaningImages] = useState(false);
 
   const [form, setForm] = useState({
     brandName: "SIDZIL",
@@ -38,16 +41,17 @@ export default function AdminSettingsPage() {
     logoWidth: 140,
     headerLogoHeight: 32,
     mobileLogoHeight: 26,
-    supportEmail: "care@sidzil.com",
-    supportPhone: "+91 98765 43210",
-    freeShippingThreshold: 1999,
-    standardShippingFee: 99,
+    supportEmail: DEFAULT_SUPPORT_EMAIL,
+    supportPhone: DEFAULT_SUPPORT_PHONE,
+    freeShippingThreshold: DEFAULT_FREE_SHIPPING_THRESHOLD,
+    standardShippingFee: DEFAULT_STANDARD_SHIPPING_FEE,
+    maintenanceMode: false,
   });
 
-  const fetchSettings = async () => {
+  const fetchSettings = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/admin/settings/brand");
+      const res = await fetch("/api/admin/settings");
       const json = await res.json();
       if (json.success && json.data.settings) {
         const s = json.data.settings;
@@ -65,18 +69,23 @@ export default function AdminSettingsPage() {
           logoWidth: s.logoWidth ?? 140,
           headerLogoHeight: s.headerLogoHeight ?? 32,
           mobileLogoHeight: s.mobileLogoHeight ?? 26,
+          supportEmail: s.supportEmail || prev.supportEmail,
+          supportPhone: s.supportPhone || prev.supportPhone,
+          freeShippingThreshold: s.freeShippingThreshold ?? DEFAULT_FREE_SHIPPING_THRESHOLD,
+          standardShippingFee: s.standardShippingFee ?? DEFAULT_STANDARD_SHIPPING_FEE,
+          maintenanceMode: Boolean(s.maintenanceMode),
         }));
       }
     } catch {
-      showToast("Failed to fetch brand settings", "error");
+      showToast("Failed to fetch store settings", "error");
     } finally {
       setLoading(false);
     }
-  };
+  }, [showToast]);
 
   useEffect(() => {
     fetchSettings();
-  }, []);
+  }, [fetchSettings]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -96,9 +105,18 @@ export default function AdminSettingsPage() {
         logoWidth: Number(form.logoWidth) || 140,
         headerLogoHeight: Number(form.headerLogoHeight) || 32,
         mobileLogoHeight: Number(form.mobileLogoHeight) || 26,
+        supportEmail: form.supportEmail.trim() || DEFAULT_SUPPORT_EMAIL,
+        supportPhone: form.supportPhone.trim() || DEFAULT_SUPPORT_PHONE,
+        freeShippingThreshold: Number.isFinite(Number(form.freeShippingThreshold))
+          ? Math.max(0, Number(form.freeShippingThreshold))
+          : DEFAULT_FREE_SHIPPING_THRESHOLD,
+        standardShippingFee: Number.isFinite(Number(form.standardShippingFee))
+          ? Math.max(0, Number(form.standardShippingFee))
+          : DEFAULT_STANDARD_SHIPPING_FEE,
+        maintenanceMode: Boolean(form.maintenanceMode),
       };
 
-      const res = await fetch("/api/admin/settings/brand", {
+      const res = await fetch("/api/admin/settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -106,7 +124,7 @@ export default function AdminSettingsPage() {
 
       const json = await res.json();
       if (res.ok && json.success) {
-        showToast("Brand settings updated live in database!", "success");
+        showToast("Store & brand settings updated live in database!", "success");
         await refreshSettings();
       } else {
         showToast(json.message || "Failed to update settings", "error");
@@ -115,6 +133,33 @@ export default function AdminSettingsPage() {
       showToast("Network error saving settings", "error");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleOrphanImageCleanup = async () => {
+    setCleaningImages(true);
+    try {
+      const res = await fetch("/api/admin/images/cleanup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ gracePeriodHours: 24 }),
+      });
+      const json = await res.json();
+      if (res.ok && json.success) {
+        const summary = json.data?.summary;
+        showToast(
+          summary
+            ? `Scanned ${summary.scannedFiles} files; removed ${summary.orphansRemoved} orphaned image(s).`
+            : "Orphan image cleanup completed.",
+          "success"
+        );
+      } else {
+        showToast(json.message || "Orphan image cleanup failed", "error");
+      }
+    } catch {
+      showToast("Network error running image cleanup", "error");
+    } finally {
+      setCleaningImages(false);
     }
   };
 
@@ -141,7 +186,7 @@ export default function AdminSettingsPage() {
 
       <form onSubmit={handleSave} className="space-y-8">
         {/* Brand Identity */}
-        <div className="bg-[#FFF9F1] border border-[#E7D6C1] rounded-2xl p-6 md:p-8 space-y-6">
+        <div className="bg-[#FAF9F6] border border-[#E7D6C1] rounded-2xl p-6 md:p-8 space-y-6">
           <h2 className="text-xl font-serif text-[#2B1B14] flex items-center gap-2">
             <Type className="w-5 h-5 text-[#6B4633]" />
             Brand Identity & Copy
@@ -213,7 +258,7 @@ export default function AdminSettingsPage() {
         </div>
 
         {/* Logo Assets & Sizing */}
-        <div className="bg-[#FFF9F1] border border-[#E7D6C1] rounded-2xl p-6 md:p-8 space-y-6">
+        <div className="bg-[#FAF9F6] border border-[#E7D6C1] rounded-2xl p-6 md:p-8 space-y-6">
           <h2 className="text-xl font-serif text-[#2B1B14] flex items-center gap-2">
             <ImageIcon className="w-5 h-5 text-[#6B4633]" />
             Logo Assets & Display Dimensions
@@ -277,7 +322,7 @@ export default function AdminSettingsPage() {
         </div>
 
         {/* Support & Logistics Rules */}
-        <div className="bg-[#FFF9F1] border border-[#E7D6C1] rounded-2xl p-6 md:p-8 space-y-6">
+        <div className="bg-[#FAF9F6] border border-[#E7D6C1] rounded-2xl p-6 md:p-8 space-y-6">
           <h2 className="text-xl font-serif text-[#2B1B14] flex items-center gap-2">
             <CreditCard className="w-5 h-5 text-[#6B4633]" />
             Support Contact & Logistics
@@ -334,10 +379,36 @@ export default function AdminSettingsPage() {
               <p className="text-[11px] text-[#B89F87] mt-1">Applied when cart subtotal is below the threshold.</p>
             </div>
           </div>
+
+          <div className="pt-4 border-t border-[#E7D6C1] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold text-[#2B1B14]">Storefront Maintenance Mode</p>
+              <p className="text-[11px] text-[#6B4633]">
+                Temporarily pauses public storefront browsing and checkout while keeping Admin Console active.
+              </p>
+            </div>
+            <label className="inline-flex items-center gap-2.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={form.maintenanceMode}
+                onChange={(e) => setForm({ ...form, maintenanceMode: e.target.checked })}
+                className="w-4 h-4 accent-[#4B2F23] rounded"
+              />
+              <span
+                className={`text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full ${
+                  form.maintenanceMode
+                    ? "bg-amber-100 text-amber-900"
+                    : "bg-emerald-100 text-emerald-800"
+                }`}
+              >
+                {form.maintenanceMode ? "Maintenance On" : "Store Live"}
+              </span>
+            </label>
+          </div>
         </div>
 
         {/* Security & Gateways Overview */}
-        <div className="bg-[#FFF9F1] border border-[#E7D6C1] rounded-2xl p-6 md:p-8 space-y-4">
+        <div className="bg-[#FAF9F6] border border-[#E7D6C1] rounded-2xl p-6 md:p-8 space-y-4">
           <h2 className="text-xl font-serif text-[#2B1B14] flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-[#6B4633]" />
             Integration & Security Health
@@ -349,7 +420,7 @@ export default function AdminSettingsPage() {
                 <span className="font-semibold text-xs text-[#4B2F23]">Razorpay Gateway</span>
                 <CheckCircle2 className="w-4 h-4 text-emerald-600" />
               </div>
-              <p className="text-xs text-[#6B4633]">Live / Demo Mode Ready</p>
+              <p className="text-xs text-[#6B4633]">Server-Side Signature Verification Active</p>
             </div>
 
             <div className="p-4 rounded-xl border border-[#E7D6C1] bg-white space-y-1">
@@ -367,6 +438,23 @@ export default function AdminSettingsPage() {
               </div>
               <p className="text-xs text-[#6B4633]">Prisma ORM Synchronized</p>
             </div>
+          </div>
+
+          <div className="pt-4 border-t border-[#E7D6C1] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold text-[#2B1B14]">Storage Orphan Image Cleanup</p>
+              <p className="text-[11px] text-[#6B4633]">
+                Safely removes unreferenced upload files older than 24 hours.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleOrphanImageCleanup}
+              disabled={cleaningImages}
+              className="px-4 py-2 rounded-full border border-[#B89F87] bg-white text-xs font-semibold uppercase tracking-wider text-[#4B2F23] hover:bg-[#F1E5D5] disabled:opacity-50 transition"
+            >
+              {cleaningImages ? "Scanning..." : "Clean Orphan Images"}
+            </button>
           </div>
         </div>
 

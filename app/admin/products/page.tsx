@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { Plus, Eye, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import AdminProductsClient from "./AdminProductsClient";
 
@@ -34,13 +34,13 @@ export default async function AdminProductsPage() {
 
         <Link
           href="/admin/products/new"
-          className="px-4 py-2.5 bg-[#4B2F23] hover:bg-[#35221A] text-[#FFF9F1] text-xs font-bold uppercase tracking-wider rounded-lg transition shadow flex items-center gap-1.5"
+          className="px-4 py-2.5 bg-[#4B2F23] hover:bg-[#35221A] text-[#FAF9F6] text-xs font-bold uppercase tracking-wider rounded-lg transition shadow flex items-center gap-1.5"
         >
           <Plus className="w-4 h-4" /> Add New Product
         </Link>
       </div>
 
-      <AdminProductsClient initialProducts={products as any} categories={categories} />
+      <AdminProductsClient initialProducts={products} categories={categories} />
     </div>
   );
 }

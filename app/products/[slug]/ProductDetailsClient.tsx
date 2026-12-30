@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence } from "motion/react";
 import {
   Heart,
   ShoppingBag,
@@ -62,6 +63,16 @@ export default function ProductDetailsClient({
   const [reviewComment, setReviewComment] = useState("");
   const [submittingReview, setSubmittingReview] = useState(false);
   const [reviewList, setReviewList] = useState(product.reviews || []);
+  const [showMobileStickyBar, setShowMobileStickyBar] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      // Trigger sticky bar once user scrolls past initial product viewport (400px)
+      setShowMobileStickyBar(window.scrollY > 400);
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   const isSaved = isInWishlist(product.id);
 
@@ -142,11 +153,11 @@ export default function ProductDetailsClient({
     product.images && product.images.length > 0
       ? product.images
       : [
-          {
-            url: "https://images.unsplash.com/photo-1556905055-8f358a7a47b2?auto=format&fit=crop&w=1000&q=80",
-            alt: product.name,
-          },
-        ];
+        {
+          url: "https://images.unsplash.com/photo-1556905055-8f358a7a47b2?auto=format&fit=crop&w=1000&q=80",
+          alt: product.name,
+        },
+      ];
 
   const discountPercent =
     product.compareAtPrice && product.compareAtPrice > product.price
@@ -158,9 +169,9 @@ export default function ProductDetailsClient({
   };
 
   return (
-    <div className="w-full">
+    <div className="w-full pb-16 sm:pb-0">
       {/* Hexson Monospace Breadcrumbs Strip */}
-      <nav aria-label="Breadcrumb" className="bg-[#EFE6D6] border-b border-[#D3C4AC] py-3.5 px-4 sm:px-8">
+      <nav aria-label="Breadcrumb" className="bg-[#FAF9F6] border-b border-[#D3C4AC]/60 py-3.5 px-4 sm:px-8">
         <div className="max-w-7xl mx-auto flex items-center gap-2 text-[10px] font-mono tracking-widest text-[#8A7A68] uppercase overflow-x-auto whitespace-nowrap">
           <Link href="/" className="hover:text-[#35221A] transition-colors">
             Home
@@ -197,16 +208,18 @@ export default function ProductDetailsClient({
                   <button
                     key={idx}
                     onClick={() => setActiveImageIndex(idx)}
-                    className={`w-16 h-20 sm:w-20 sm:h-28 overflow-hidden bg-[#E8DFD1] border transition-all duration-200 shrink-0 ${
-                      activeImageIndex === idx
+                    className={`relative w-16 h-20 sm:w-20 sm:h-28 overflow-hidden bg-[#E8DFD1] border transition-all duration-200 shrink-0 ${activeImageIndex === idx
                         ? "border-2 border-[#35221A] shadow-md scale-102"
                         : "border-[#D3C4AC] opacity-75 hover:opacity-100"
-                    }`}
+                      }`}
                   >
-                    <img
+                    <Image
                       src={img.url}
                       alt={img.alt || product.name}
-                      className="w-full h-full object-cover"
+                      fill
+                      sizes="80px"
+                      unoptimized={img.url.startsWith("data:") || img.url.startsWith("blob:")}
+                      className="object-cover"
                     />
                   </button>
                 ))}
@@ -228,12 +241,12 @@ export default function ProductDetailsClient({
               {/* Tag Badge */}
               <div className="absolute top-4 left-4 z-10 flex flex-col gap-1.5 pointer-events-none">
                 {product.isNew && (
-                  <span className="bg-[#35221A] text-[#FFF9F1] text-[10px] font-mono tracking-widest uppercase px-2.5 py-1">
+                  <span className="bg-[#35221A] text-[#FAF9F6] text-[10px] font-mono tracking-widest uppercase px-2.5 py-1">
                     NEW RELEASE
                   </span>
                 )}
                 {discountPercent && (
-                  <span className="bg-[#A3543F] text-[#FFF9F1] text-[10px] font-mono tracking-widest uppercase px-2.5 py-1">
+                  <span className="bg-[#A3543F] text-[#FAF9F6] text-[10px] font-mono tracking-widest uppercase px-2.5 py-1">
                     -{discountPercent}%
                   </span>
                 )}
@@ -242,7 +255,7 @@ export default function ProductDetailsClient({
               {/* Wishlist Button */}
               <button
                 onClick={() => toggleWishlist(product.id)}
-                className="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-[#FFF9F1]/90 backdrop-blur-sm flex items-center justify-center text-[#35221A] hover:text-red-700 hover:scale-110 transition shadow-sm"
+                className="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-[#FAF9F6]/90 backdrop-blur-sm flex items-center justify-center text-[#35221A] hover:text-red-700 hover:scale-110 transition shadow-sm"
                 aria-label={isSaved ? "Remove from wishlist" : "Add to wishlist"}
               >
                 <Heart className={`w-4 h-4 ${isSaved ? "fill-red-700 text-red-700" : ""}`} />
@@ -254,9 +267,8 @@ export default function ProductDetailsClient({
                   {images.map((_: ProductImage, idx: number) => (
                     <div
                       key={idx}
-                      className={`w-1.5 h-1.5 rounded-full transition-all ${
-                        activeImageIndex === idx ? "bg-[#FFF9F1] w-3" : "bg-[#FFF9F1]/50"
-                      }`}
+                      className={`w-1.5 h-1.5 rounded-full transition-all ${activeImageIndex === idx ? "bg-[#FAF9F6] w-3" : "bg-[#FAF9F6]/50"
+                        }`}
                     />
                   ))}
                 </div>
@@ -277,24 +289,32 @@ export default function ProductDetailsClient({
 
               {/* Star Rating Strip */}
               <div className="flex items-center gap-3 mb-4">
-                <div className="flex items-center text-[#6B4633]">
-                  {[...Array(5)].map((_, i) => (
-                    <Star
-                      key={i}
-                      className={`w-3.5 h-3.5 ${
-                        i < Math.round(product.avgRating)
-                          ? "fill-[#6B4633]"
-                          : "text-[#D3C4AC]"
-                      }`}
-                    />
-                  ))}
-                </div>
-                <span className="text-xs font-mono font-bold text-[#35221A]">
-                  {product.avgRating} / 5.0
-                </span>
-                <span className="text-xs font-mono text-[#8A7A68]">
-                  ({product.reviewCount} customer reviews)
-                </span>
+                {product.reviewCount > 0 ? (
+                  <>
+                    <div className="flex items-center text-[#6B4633]">
+                      {[...Array(5)].map((_, i) => (
+                        <Star
+                          key={i}
+                          className={`w-3.5 h-3.5 ${
+                            i < Math.round(product.avgRating)
+                              ? "fill-[#6B4633]"
+                              : "text-[#D3C4AC]"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <span className="text-xs font-mono font-bold text-[#35221A]">
+                      {product.avgRating} / 5.0
+                    </span>
+                    <span className="text-xs font-mono text-[#8A7A68]">
+                      ({product.reviewCount} customer {product.reviewCount === 1 ? "review" : "reviews"})
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-xs font-mono text-[#8A7A68]">
+                    No customer reviews yet
+                  </span>
+                )}
               </div>
 
               {/* Price Details */}
@@ -343,11 +363,10 @@ export default function ProductDetailsClient({
                     <button
                       key={c}
                       onClick={() => setSelectedColor(c)}
-                      className={`text-xs font-mono px-3.5 py-1.5 border transition ${
-                        selectedColor === c
-                          ? "bg-[#35221A] text-[#FFF9F1] border-[#35221A]"
-                          : "bg-[#FFF9F1] text-[#35221A] border-[#D3C4AC] hover:border-[#35221A]"
-                      }`}
+                      className={`text-xs font-mono px-3.5 py-1.5 border transition ${selectedColor === c
+                          ? "bg-[#35221A] text-[#FAF9F6] border-[#35221A]"
+                          : "bg-[#FAF9F6] text-[#35221A] border-[#D3C4AC] hover:border-[#35221A]"
+                        }`}
                     >
                       {c}
                     </button>
@@ -382,13 +401,12 @@ export default function ProductDetailsClient({
                       key={s}
                       disabled={isOutOfStock}
                       onClick={() => setSelectedSize(s)}
-                      className={`py-3 text-xs font-mono font-bold transition flex items-center justify-center border ${
-                        selectedSize === s
-                          ? "bg-[#35221A] text-[#FFF9F1] border-[#35221A]"
+                      className={`py-3 text-xs font-mono font-bold transition flex items-center justify-center border ${selectedSize === s
+                          ? "bg-[#35221A] text-[#FAF9F6] border-[#35221A]"
                           : isOutOfStock
-                          ? "bg-[#EFE6D6]/40 text-[#8A7A68] border-[#D3C4AC] cursor-not-allowed line-through"
-                          : "bg-[#FFF9F1] text-[#35221A] border-[#D3C4AC] hover:border-[#35221A]"
-                      }`}
+                            ? "bg-[#EFE6D6]/40 text-[#8A7A68] border-[#D3C4AC] cursor-not-allowed line-through"
+                            : "bg-[#FAF9F6] text-[#35221A] border-[#D3C4AC] hover:border-[#35221A]"
+                        }`}
                     >
                       {s}
                     </button>
@@ -402,7 +420,7 @@ export default function ProductDetailsClient({
               <span className="text-xs font-mono uppercase tracking-wider text-[#35221A]">
                 Quantity:
               </span>
-              <div className="flex items-center border border-[#D3C4AC] bg-[#FFF9F1] font-mono text-xs">
+              <div className="flex items-center border border-[#D3C4AC] bg-[#FAF9F6] font-mono text-xs">
                 <button
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                   className="px-3.5 py-1.5 text-[#35221A] hover:bg-[#EFE6D6] transition"
@@ -426,7 +444,7 @@ export default function ProductDetailsClient({
               <button
                 onClick={handleAddToCart}
                 disabled={addingToCart || !matchedVariant || matchedVariant.stock <= 0}
-                className="w-full py-4 bg-[#6B4633] hover:bg-[#35221A] text-[#FFF9F1] text-xs font-mono tracking-[0.2em] uppercase transition-colors duration-300 disabled:opacity-50 flex items-center justify-center gap-2 shadow"
+                className="w-full py-4 bg-[#6B4633] hover:bg-[#35221A] text-[#FAF9F6] text-xs font-mono tracking-[0.2em] uppercase transition-colors duration-300 disabled:opacity-50 flex items-center justify-center gap-2 shadow"
               >
                 <ShoppingBag className="w-4 h-4" />
                 <span>{addingToCart ? "ADDING TO CART..." : "ADD TO CART"}</span>
@@ -435,7 +453,7 @@ export default function ProductDetailsClient({
               <button
                 onClick={handleBuyNow}
                 disabled={buyingNow || !matchedVariant || matchedVariant.stock <= 0}
-                className="w-full py-4 border border-[#35221A] text-[#35221A] hover:bg-[#35221A] hover:text-[#FFF9F1] text-xs font-mono tracking-[0.2em] uppercase transition-colors duration-300 disabled:opacity-50 flex items-center justify-center gap-2"
+                className="w-full py-4 border border-[#35221A] text-[#35221A] hover:bg-[#35221A] hover:text-[#FAF9F6] text-xs font-mono tracking-[0.2em] uppercase transition-colors duration-300 disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 <Zap className="w-4 h-4" />
                 <span>{buyingNow ? "PREPARING CHECKOUT..." : "BUY NOW WITH 1-CLICK"}</span>
@@ -464,13 +482,13 @@ export default function ProductDetailsClient({
               <div>
                 <button
                   onClick={() => toggleAccordion("story")}
-                  className="w-full py-4 flex items-center justify-between text-xs font-mono uppercase tracking-wider text-[#35221A] text-left hover:text-[#6B4633] transition"
+                  className="w-full py-4 flex items-center justify-between text-xs font-mono uppercase tracking-wider text-[#121214] text-left hover:text-[#C85A32] transition"
                 >
                   <span>Product Details & Cut</span>
                   {openAccordion === "story" ? (
-                    <ChevronUp className="w-4 h-4 text-[#8A7A68]" />
+                    <ChevronUp className="w-4 h-4 text-[#8E8B82]" />
                   ) : (
-                    <ChevronDown className="w-4 h-4 text-[#8A7A68]" />
+                    <ChevronDown className="w-4 h-4 text-[#8E8B82]" />
                   )}
                 </button>
                 <AnimatePresence>
@@ -479,10 +497,10 @@ export default function ProductDetailsClient({
                       initial={{ height: 0, opacity: 0 }}
                       animate={{ height: "auto", opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}
-                      className="overflow-hidden pb-4 text-xs font-sans text-[#6B5D50] leading-relaxed space-y-2"
+                      className="overflow-hidden pb-4 text-xs font-sans text-[#686660] leading-relaxed space-y-2"
                     >
                       <p>{product.description}</p>
-                      <ul className="list-disc pl-4 space-y-1 font-mono text-[11px] text-[#4B2F23]">
+                      <ul className="list-disc pl-4 space-y-1 font-mono text-[11px] text-[#121214]">
                         <li>Custom dropped-shoulder silhouette with structured drape</li>
                         <li>High-density tonal embroidered SIDZIL monogram</li>
                         <li>Pre-shrunk fabric ensures no shrinkage after wash</li>
@@ -496,13 +514,13 @@ export default function ProductDetailsClient({
               <div>
                 <button
                   onClick={() => toggleAccordion("fabric")}
-                  className="w-full py-4 flex items-center justify-between text-xs font-mono uppercase tracking-wider text-[#35221A] text-left hover:text-[#6B4633] transition"
+                  className="w-full py-4 flex items-center justify-between text-xs font-mono uppercase tracking-wider text-[#121214] text-left hover:text-[#C85A32] transition"
                 >
                   <span>Fabric, Weight & Care</span>
                   {openAccordion === "fabric" ? (
-                    <ChevronUp className="w-4 h-4 text-[#8A7A68]" />
+                    <ChevronUp className="w-4 h-4 text-[#8E8B82]" />
                   ) : (
-                    <ChevronDown className="w-4 h-4 text-[#8A7A68]" />
+                    <ChevronDown className="w-4 h-4 text-[#8E8B82]" />
                   )}
                 </button>
                 <AnimatePresence>
@@ -511,14 +529,14 @@ export default function ProductDetailsClient({
                       initial={{ height: 0, opacity: 0 }}
                       animate={{ height: "auto", opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}
-                      className="overflow-hidden pb-4 text-xs font-mono text-[#6B5D50] leading-relaxed space-y-2"
+                      className="overflow-hidden pb-4 text-xs font-mono text-[#686660] leading-relaxed space-y-2"
                     >
                       <p>
-                        <strong>Material:</strong>{" "}
+                        <strong className="text-[#121214]">Material:</strong>{" "}
                         {product.material || "100% Combed Heavy Cotton (400 GSM)"}
                       </p>
                       <p>
-                        <strong>Care:</strong>{" "}
+                        <strong className="text-[#121214]">Care:</strong>{" "}
                         {product.careInstructions ||
                           "Machine wash cold inside-out with neutral detergent. Do not tumble dry. Iron on reverse."}
                       </p>
@@ -531,13 +549,13 @@ export default function ProductDetailsClient({
               <div>
                 <button
                   onClick={() => toggleAccordion("delivery")}
-                  className="w-full py-4 flex items-center justify-between text-xs font-mono uppercase tracking-wider text-[#35221A] text-left hover:text-[#6B4633] transition"
+                  className="w-full py-4 flex items-center justify-between text-xs font-mono uppercase tracking-wider text-[#121214] text-left hover:text-[#C85A32] transition"
                 >
                   <span>Delivery & Returns Policy</span>
                   {openAccordion === "delivery" ? (
-                    <ChevronUp className="w-4 h-4 text-[#8A7A68]" />
+                    <ChevronUp className="w-4 h-4 text-[#8E8B82]" />
                   ) : (
-                    <ChevronDown className="w-4 h-4 text-[#8A7A68]" />
+                    <ChevronDown className="w-4 h-4 text-[#8E8B82]" />
                   )}
                 </button>
                 <AnimatePresence>
@@ -546,13 +564,13 @@ export default function ProductDetailsClient({
                       initial={{ height: 0, opacity: 0 }}
                       animate={{ height: "auto", opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}
-                      className="overflow-hidden pb-4 text-xs font-mono text-[#6B5D50] leading-relaxed space-y-2"
+                      className="overflow-hidden pb-4 text-xs font-mono text-[#686660] leading-relaxed space-y-2"
                     >
                       <p>
-                        <strong>Express Shipping:</strong> Dispatched in 24 hours. Delivered across India within 3–5 business days.
+                        <strong className="text-[#121214]">Express Shipping:</strong> Dispatched in 24 hours. Delivered across India within 3–5 business days.
                       </p>
                       <p>
-                        <strong>Doorstep Returns:</strong> 7-day hassle-free reverse pickup from your door for unwashed items with tags attached.
+                        <strong className="text-[#121214]">Doorstep Returns:</strong> 7-day hassle-free reverse pickup from your door for unwashed items with tags attached.
                       </p>
                     </motion.div>
                   )}
@@ -563,13 +581,13 @@ export default function ProductDetailsClient({
               <div>
                 <button
                   onClick={() => toggleAccordion("reviews")}
-                  className="w-full py-4 flex items-center justify-between text-xs font-mono uppercase tracking-wider text-[#35221A] text-left hover:text-[#6B4633] transition"
+                  className="w-full py-4 flex items-center justify-between text-xs font-mono uppercase tracking-wider text-[#121214] text-left hover:text-[#C85A32] transition"
                 >
                   <span>Verified Customer Reviews ({reviewList.length})</span>
                   {openAccordion === "reviews" ? (
-                    <ChevronUp className="w-4 h-4 text-[#8A7A68]" />
+                    <ChevronUp className="w-4 h-4 text-[#8E8B82]" />
                   ) : (
-                    <ChevronDown className="w-4 h-4 text-[#8A7A68]" />
+                    <ChevronDown className="w-4 h-4 text-[#8E8B82]" />
                   )}
                 </button>
                 <AnimatePresence>
@@ -583,32 +601,32 @@ export default function ProductDetailsClient({
                       {/* Review List */}
                       <div className="space-y-3">
                         {reviewList.length === 0 ? (
-                          <p className="text-xs font-mono text-[#8A7A68] italic">
+                          <p className="text-xs font-mono text-[#8E8B82] italic">
                             No reviews yet. Be the first to wear and review this piece.
                           </p>
                         ) : (
                           reviewList.map((rev: ProductReview, idx: number) => (
                             <div
                               key={idx}
-                              className="p-3 bg-[#EFE6D6]/50 border border-[#D3C4AC] rounded"
+                              className="p-3 bg-[#F4F3EE] border border-[#E5E2DA]"
                             >
                               <div className="flex items-center justify-between mb-1">
-                                <div className="flex items-center gap-1 text-[#6B4633]">
+                                <div className="flex items-center gap-1 text-[#C85A32]">
                                   {[...Array(rev.rating)].map((_, i) => (
-                                    <Star key={i} className="w-3 h-3 fill-[#6B4633]" />
+                                    <Star key={i} className="w-3 h-3 fill-[#C85A32]" />
                                   ))}
                                 </div>
-                                <span className="text-[10px] font-mono text-[#8A7A68]">
+                                <span className="text-[10px] font-mono text-[#8E8B82]">
                                   {new Date(rev.createdAt || Date.now()).toLocaleDateString("en-IN")}
                                 </span>
                               </div>
-                              <h5 className="font-display text-xs font-bold text-[#35221A]">
+                              <h5 className="font-display text-xs font-bold text-[#121214]">
                                 {rev.title}
                               </h5>
-                              <p className="text-xs text-[#6B5D50] mt-1">{rev.comment}</p>
-                              <div className="flex items-center gap-1 text-[10px] font-mono text-[#6B4633] mt-2">
+                              <p className="text-xs text-[#686660] mt-1">{rev.comment}</p>
+                              <div className="flex items-center gap-1 text-[10px] font-mono text-[#C85A32] mt-2">
                                 <CheckCircle2 className="w-3 h-3" />
-                                <span>{rev.userName || "Customer"} • Verified Purchase</span>
+                                <span>{rev.userName || "Customer"} · Verified Purchase</span>
                               </div>
                             </div>
                           ))
@@ -616,24 +634,24 @@ export default function ProductDetailsClient({
                       </div>
 
                       {/* Review Submission Form */}
-                      <div className="pt-3 border-t border-[#D3C4AC]">
-                        <h4 className="text-xs font-mono uppercase tracking-wider text-[#35221A] mb-2">
+                      <div className="pt-3 border-t border-[#E5E2DA]">
+                        <h4 className="text-xs font-mono uppercase tracking-wider text-[#121214] mb-2">
                           Add Your Review
                         </h4>
                         {user ? (
                           <form onSubmit={handleReviewSubmit} className="space-y-3">
                             <div className="flex items-center gap-2">
-                              <span className="text-xs font-mono text-[#6B5D50]">Rating:</span>
+                              <span className="text-xs font-mono text-[#686660]">Rating:</span>
                               <select
                                 value={reviewRating}
                                 onChange={(e) => setReviewRating(Number(e.target.value))}
-                                className="bg-[#FFF9F1] border border-[#D3C4AC] text-xs font-mono px-2 py-1 text-[#35221A]"
+                                className="bg-[#FAF9F5] border border-[#E5E2DA] text-xs font-mono px-2 py-1 text-[#121214]"
                               >
-                                <option value="5">5 Stars — Excellent</option>
-                                <option value="4">4 Stars — Very Good</option>
-                                <option value="3">3 Stars — Average</option>
-                                <option value="2">2 Stars — Fair</option>
-                                <option value="1">1 Star — Poor</option>
+                                <option value="5">5 Stars · Excellent</option>
+                                <option value="4">4 Stars · Very Good</option>
+                                <option value="3">3 Stars · Average</option>
+                                <option value="2">2 Stars · Fair</option>
+                                <option value="1">1 Star · Poor</option>
                               </select>
                             </div>
                             <input
@@ -642,7 +660,7 @@ export default function ProductDetailsClient({
                               value={reviewTitle}
                               onChange={(e) => setReviewTitle(e.target.value)}
                               placeholder="Review title (e.g. Exceptional heavyweight quality)"
-                              className="w-full bg-[#FFF9F1] border border-[#D3C4AC] text-xs font-mono px-3 py-2 text-[#35221A] focus:outline-none"
+                              className="w-full bg-[#FAF9F5] border border-[#E5E2DA] text-xs font-mono px-3 py-2 text-[#121214] focus:outline-none focus:border-[#121214]"
                             />
                             <textarea
                               required
@@ -650,19 +668,19 @@ export default function ProductDetailsClient({
                               value={reviewComment}
                               onChange={(e) => setReviewComment(e.target.value)}
                               placeholder="Details on drape, fabric hand-feel, and fit..."
-                              className="w-full bg-[#FFF9F1] border border-[#D3C4AC] text-xs font-mono px-3 py-2 text-[#35221A] focus:outline-none"
+                              className="w-full bg-[#FAF9F5] border border-[#E5E2DA] text-xs font-mono px-3 py-2 text-[#121214] focus:outline-none focus:border-[#121214]"
                             />
                             <button
                               type="submit"
                               disabled={submittingReview}
-                              className="px-5 py-2 bg-[#35221A] hover:bg-[#6B4633] text-[#FFF9F1] text-xs font-mono uppercase tracking-widest transition"
+                              className="px-5 py-2 bg-[#121214] hover:bg-[#C85A32] text-[#FAF9F5] text-xs font-mono uppercase tracking-widest transition"
                             >
                               {submittingReview ? "Submitting..." : "Post Review"}
                             </button>
                           </form>
                         ) : (
-                          <p className="text-xs font-mono text-[#6B5D50]">
-                            <Link href="/login" className="underline text-[#35221A] font-bold">
+                          <p className="text-xs font-mono text-[#686660]">
+                            <Link href="/login" className="underline text-[#121214] font-bold">
                               Sign in
                             </Link>{" "}
                             to post a verified purchase review.
@@ -677,21 +695,21 @@ export default function ProductDetailsClient({
           </div>
         </div>
 
-        {/* Hexson "You May Also Like" Recommendation Grid */}
+        {/* You May Also Like Recommendation Grid */}
         {relatedProducts.length > 0 && (
-          <div className="mt-20 pt-16 border-t border-[#D3C4AC]">
+          <div className="mt-20 pt-16 border-t border-[#E5E2DA]">
             <ScrollReveal animation="fade-up" duration={0.95} className="flex items-end justify-between mb-8">
               <div>
-                <p className="text-[10px] font-mono tracking-[0.3em] uppercase text-[#6B4633] mb-1">
-                  Curated
+                <p className="text-[10px] font-mono tracking-[0.3em] uppercase text-[#C85A32] mb-1">
+                  CURATED SELECTION
                 </p>
-                <h2 className="font-display text-3xl font-bold text-[#35221A]">
+                <h2 className="font-display text-3xl font-black uppercase text-[#121214] tracking-tight">
                   You May Also Like
                 </h2>
               </div>
               <Link
                 href="/shop"
-                className="text-xs font-mono tracking-widest uppercase text-[#8A7A68] hover:text-[#6B4633] border-b border-[#D3C4AC] pb-0.5 transition"
+                className="text-xs font-mono tracking-widest uppercase text-[#686660] hover:text-[#121214] border-b border-[#E5E2DA] pb-0.5 transition"
               >
                 View Catalog →
               </Link>
@@ -724,6 +742,56 @@ export default function ProductDetailsClient({
         onClose={() => setSizeGuideOpen(false)}
         categoryName={product.category?.name || "Apparel"}
       />
+
+      {/* Mobile Sticky Add to Cart Bar */}
+      <AnimatePresence>
+        {showMobileStickyBar && (
+          <motion.div
+            initial={{ y: "100%", opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: "100%", opacity: 0 }}
+            transition={{ type: "spring", damping: 25, stiffness: 280 }}
+            className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FAF9F5]/95 backdrop-blur-md border-t border-[#E5E2DA] px-4 py-3 shadow-[0_-8px_20px_rgba(0,0,0,0.08)] pb-safe"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                {images[0]?.url && (
+                  <Image
+                    src={images[0].url}
+                    alt={product.name}
+                    width={40}
+                    height={48}
+                    unoptimized={images[0].url.startsWith("data:") || images[0].url.startsWith("blob:")}
+                    className="w-10 h-12 object-cover bg-[#E8E6DF] border border-[#E5E2DA] shrink-0"
+                  />
+                )}
+                <div className="min-w-0">
+                  <h4 className="text-xs font-bold text-[#121214] truncate uppercase tracking-tight">{product.name}</h4>
+                  <div className="flex items-center gap-1.5 mt-0.5">
+                    <span className="text-xs font-mono font-bold text-[#121214]">
+                      ₹{product.price.toLocaleString("en-IN")}
+                    </span>
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 bg-[#E8E6DF] text-[#121214]">
+                      {selectedSize}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  onClick={handleAddToCart}
+                  disabled={addingToCart || !matchedVariant || matchedVariant.stock <= 0}
+                  className="px-4 py-2.5 bg-[#121214] hover:bg-[#C85A32] text-[#FAF9F5] text-[11px] font-mono tracking-wider uppercase font-bold disabled:opacity-50 flex items-center gap-1.5 active:scale-95 transition-all"
+                >
+                  <ShoppingBag className="w-3.5 h-3.5" />
+                  <span>{addingToCart ? "Adding..." : "Add to Cart"}</span>
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { useToast } from "./ToastContext";
+import { DEFAULT_FREE_SHIPPING_THRESHOLD } from "@/lib/shipping-constants";
 
 export interface CartItem {
   id: string;
@@ -48,8 +49,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [shipping, setShipping] = useState(0);
   const [total, setTotal] = useState(0);
   const [itemCount, setItemCount] = useState(0);
-  const [freeShippingThreshold, setFreeShippingThreshold] = useState(1499);
-  const [freeShippingShortfall, setFreeShippingShortfall] = useState(1499);
+  const [freeShippingThreshold, setFreeShippingThreshold] = useState(DEFAULT_FREE_SHIPPING_THRESHOLD);
+  const [freeShippingShortfall, setFreeShippingShortfall] = useState(DEFAULT_FREE_SHIPPING_THRESHOLD);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
 
@@ -65,15 +66,24 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     return gid;
   };
 
-  const updateStateFromData = (data: any) => {
+  const updateStateFromData = (data: {
+    items?: CartItem[];
+    subtotal?: number;
+    discount?: number;
+    shipping?: number;
+    total?: number;
+    itemCount?: number;
+    freeShippingThreshold?: number;
+    freeShippingShortfall?: number;
+  }) => {
     setItems(data.items || []);
     setSubtotal(data.subtotal || 0);
     setDiscount(data.discount || 0);
     setShipping(data.shipping || 0);
     setTotal(data.total || 0);
     setItemCount(data.itemCount || 0);
-    setFreeShippingThreshold(data.freeShippingThreshold || 1499);
-    setFreeShippingShortfall(data.freeShippingShortfall || 1499);
+    setFreeShippingThreshold(data.freeShippingThreshold ?? DEFAULT_FREE_SHIPPING_THRESHOLD);
+    setFreeShippingShortfall(data.freeShippingShortfall ?? DEFAULT_FREE_SHIPPING_THRESHOLD);
   };
 
   const refreshCart = useCallback(async () => {
@@ -161,10 +171,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const applyCoupon = async (code: string) => {
     try {
+      const guestId = getGuestId();
       const res = await fetch("/api/coupons/validate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code, subtotal }),
+        body: JSON.stringify({
+          code,
+          guestId,
+          items: items.map((i) => ({ variantId: i.variantId, quantity: i.quantity })),
+        }),
       });
 
       const json = await res.json();
@@ -172,11 +187,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         return { success: false, message: json.message || "Invalid coupon" };
       }
 
+      const serverSubtotal = typeof json.data.subtotal === "number" ? json.data.subtotal : subtotal;
       const disc = json.data.discountAmount;
+      setSubtotal(serverSubtotal);
       setDiscount(disc);
-      setTotal(Math.max(0, subtotal - disc + shipping));
-      setAppliedCoupon(code.toUpperCase());
-      success(`Coupon ${code.toUpperCase()} applied! Saved ₹${disc}`);
+      setTotal(Math.max(0, serverSubtotal - disc + shipping));
+      setAppliedCoupon(code.trim().toUpperCase());
+      success(`Coupon ${code.trim().toUpperCase()} applied! Saved ₹${disc}`);
       return { success: true };
     } catch {
       return { success: false, message: "Failed to validate coupon" };

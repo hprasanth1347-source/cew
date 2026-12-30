@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "26c3be44-f987-4260-acfd-3ddf141702f6",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "D:\\sidzil\\.archify\\architecture-sidzil-platform-20261007-102000\\candidate.json",
+  "output": "D:\\sidzil\\.archify\\architecture-sidzil-platform-20261007-102000\\sidzil-platform.html",
+  "specification": {
+    "sha256": "c2d9ff189f3c54489a3b0a369335b08d04bee77c95c96ba482ed3e384d1b1199",
+    "bytes": 5645
+  },
+  "artifact": {
+    "sha256": "a0f6c377b90e14b7a604ec5a6fcf838a9045e04c3c89b68e3156d813c6e1d0cc",
+    "bytes": 777215
+  }
+}

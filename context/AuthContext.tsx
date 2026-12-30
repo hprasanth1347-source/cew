@@ -2,6 +2,12 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 
+import {
+  signInWithGooglePopup,
+  checkRedirectResult,
+  formatFirebaseAuthError,
+} from "@/lib/firebase";
+
 export interface User {
   id: string;
   name: string | null;
@@ -13,8 +19,18 @@ export interface User {
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<{ success: boolean; message?: string }>;
-  register: (name: string, email: string, password: string, phone?: string) => Promise<{ success: boolean; message?: string }>;
+  login: (
+    email: string,
+    password: string,
+    totpCode?: string,
+    recoveryCode?: string
+  ) => Promise<{ success: boolean; message?: string; user?: User; mfaRequired?: boolean }>;
+  loginWithGoogle: () => Promise<{
+    success: boolean;
+    message?: string;
+    user?: User;
+  }>;
+  register: (name: string, email: string, password: string, phone?: string) => Promise<{ success: boolean; message?: string; user?: User }>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
@@ -53,15 +69,89 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     refreshUser();
+
+    // Check if user just returned from Google Redirect flow (e.g. on mobile browsers)
+    const handleGoogleRedirect = async () => {
+      try {
+        const redirectUser = await checkRedirectResult();
+        if (redirectUser && redirectUser.email) {
+          const guestId = getGuestId();
+          const res = await fetch("/api/auth/google", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              email: redirectUser.email,
+              name: redirectUser.displayName,
+              uid: redirectUser.uid,
+              photoUrl: redirectUser.photoURL,
+              idToken: redirectUser.idToken,
+              guestId,
+            }),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            setUser(data.data.user);
+          }
+        }
+      } catch (err) {
+        console.error("Error processing Google redirect result:", err);
+      }
+    };
+
+    handleGoogleRedirect();
   }, [refreshUser]);
 
-  const login = async (email: string, password: string) => {
+  const loginWithGoogle = async () => {
+    try {
+      const firebaseUser = await signInWithGooglePopup();
+      // If null, a redirect was initiated for mobile
+      if (!firebaseUser) {
+        return { success: true };
+      }
+      const email = firebaseUser.email!;
+      const name = firebaseUser.displayName;
+      const uid = firebaseUser.uid;
+      const photoUrl = firebaseUser.photoURL;
+      const idToken = firebaseUser.idToken;
+
+      const guestId = getGuestId();
+
+      const res = await fetch("/api/auth/google", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          name,
+          uid,
+          photoUrl,
+          idToken,
+          guestId,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        return { success: false, message: data.message || "Google sign-in failed." };
+      }
+
+      setUser(data.data.user);
+      return { success: true, user: data.data.user };
+    } catch (err: unknown) {
+      const friendlyMessage = formatFirebaseAuthError(err);
+      return {
+        success: false,
+        message: friendlyMessage,
+      };
+    }
+  };
+
+  const login = async (email: string, password: string, totpCode?: string, recoveryCode?: string) => {
     try {
       const guestId = getGuestId();
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password, guestId }),
+        body: JSON.stringify({ email, password, totpCode, recoveryCode, guestId }),
       });
 
       const data = await res.json();
@@ -69,8 +159,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { success: false, message: data.message || "Login failed" };
       }
 
+      if (data.data?.mfaRequired) {
+        return { success: false, mfaRequired: true, message: data.data.message || "Two-factor authentication code required." };
+      }
+
       setUser(data.data.user);
-      return { success: true };
+      return { success: true, user: data.data.user };
     } catch {
       return { success: false, message: "Network error occurred." };
     }
@@ -91,7 +185,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       setUser(data.data.user);
-      return { success: true };
+      return { success: true, user: data.data.user };
     } catch {
       return { success: false, message: "Network error occurred." };
     }
@@ -106,7 +200,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, refreshUser }}>
+    <AuthContext.Provider value={{ user, loading, login, loginWithGoogle, register, logout, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

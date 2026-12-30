@@ -25,8 +25,8 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
   const search = searchParams.search;
   const sort =
     searchParams.sort === "popular" ||
-    searchParams.sort === "price_asc" ||
-    searchParams.sort === "price_desc"
+      searchParams.sort === "price_asc" ||
+      searchParams.sort === "price_desc"
       ? searchParams.sort
       : "newest";
   const size = searchParams.size;
@@ -53,7 +53,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
   ]);
 
   return (
-    <div className="pt-20 bg-[#FFF9F1] min-h-screen">
+    <div className="pt-20 bg-[#FAF9F6] min-h-screen">
       {/* Hexson Editorial Hero Banner */}
       <section className="relative w-full h-[44vh] min-h-[340px] max-h-[460px] flex items-center justify-center text-center overflow-hidden border-b border-[#D3C4AC]">
         <div
@@ -69,12 +69,12 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
           <p className="text-[11px] font-mono tracking-[0.35em] text-[#EFE6D6]/85 uppercase mb-3">
             SIDZIL ARCHIVE / 2026
           </p>
-          <h1 className="font-display text-4xl sm:text-6xl md:text-7xl font-bold text-[#FFF9F1] tracking-tight mb-3">
+          <h1 className="font-display text-4xl sm:text-6xl md:text-7xl font-bold text-[#FAF9F6] tracking-tight mb-3">
             {category
               ? category.replace("-", " ")
               : collection
-              ? collection.replace("-", " ")
-              : "The Shop"}
+                ? collection.replace("-", " ")
+                : "The Shop"}
           </h1>
           <p className="text-xs sm:text-sm font-mono text-[#EFE6D6]/80 max-w-lg leading-relaxed">
             Minimalist silhouettes engineered with architectural precision and expressive storytelling.

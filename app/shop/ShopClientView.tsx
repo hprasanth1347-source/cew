@@ -2,8 +2,8 @@
 
 import React, { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
-import { X, ArrowUpDown, Filter } from "lucide-react";
+import { motion, AnimatePresence } from "motion/react";
+import { X, SlidersHorizontal, ChevronDown } from "lucide-react";
 import ProductCard from "@/components/ProductCard";
 import { ScrollStagger, ScrollStaggerItem } from "@/components/ScrollReveal";
 import { ProductItem, ProductCategory, ProductCollection } from "@/types/product";
@@ -84,16 +84,94 @@ export default function ShopClientView({
   return (
     <div className="w-full">
       {/* Sticky Compact Controls Bar */}
-      <div className="sticky top-16 md:top-20 z-20 bg-[#EFE6D6]/95 backdrop-blur-md border-b border-[#D3C4AC] transition-all">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5 flex items-center justify-between gap-3 flex-nowrap">
-          {/* Category Navigation Pills (Single Row, Scrollable) */}
-          <div className="flex items-center gap-1 overflow-x-auto scrollbar-none py-0.5 flex-nowrap shrink min-w-0">
+      <div className="sticky top-14 md:top-20 z-20 bg-[#FAF9F6]/95 backdrop-blur-md border-b border-[#D3C4AC]/70 transition-all shadow-sm">
+        {/* ── MOBILE CONTROLS (Compact, small size, luxury look) ──── */}
+        <div className="block md:hidden">
+          {/* Row 1: Full-width scrollable category ribbon */}
+          <div className="flex items-center gap-1 overflow-x-auto scrollbar-none px-2.5 py-1.5">
             <button
               onClick={() => updateParam("category", "")}
-              className={`relative px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-mono uppercase tracking-wider transition-colors duration-200 shrink-0 ${
+              className={`px-2.5 py-1 rounded-full text-[10px] font-mono uppercase tracking-wider transition-colors shrink-0 ${
                 !activeCategory
-                  ? "text-[#FFF9F1] bg-[#35221A]"
-                  : "text-[#6B5D50] hover:text-[#35221A] hover:bg-[#E2D4BF]"
+                  ? "bg-[#221610] text-[#FAF9F6] shadow-sm font-bold"
+                  : "bg-white/90 border border-[#D3C4AC]/70 text-[#6B5D50] hover:text-[#221610]"
+              }`}
+            >
+              All
+            </button>
+            {categories.map((c) => {
+              const isActive = activeCategory === c.slug;
+              return (
+                <button
+                  key={c.slug}
+                  onClick={() => updateParam("category", isActive ? "" : c.slug)}
+                  className={`px-2.5 py-1 rounded-full text-[10px] font-mono uppercase tracking-wider transition-colors shrink-0 ${
+                    isActive
+                      ? "bg-[#221610] text-[#FAF9F6] shadow-sm font-bold"
+                      : "bg-white/90 border border-[#D3C4AC]/70 text-[#6B5D50] hover:text-[#221610]"
+                  }`}
+                >
+                  {c.name}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Row 2: Compact Action Bar (Count + Filter + Sort) */}
+          <div className="flex items-center justify-between px-2.5 py-1 border-t border-[#D3C4AC]/30 bg-[#FAF9F6]/40">
+            <div className="flex items-center gap-1.5">
+              <span className="text-[9.5px] font-mono text-[#8A7A68] uppercase tracking-wider">
+                {pagination.total} {pagination.total === 1 ? "Item" : "Items"}
+              </span>
+              {hasActiveFilters && (
+                <button
+                  onClick={handleClearFilters}
+                  className="text-[9.5px] font-mono text-[#D4AF37] font-bold uppercase hover:underline"
+                >
+                  Reset (×)
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1">
+              {/* Filter Button */}
+              <button
+                onClick={() => setMobileFilterOpen(true)}
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white border border-[#D3C4AC] text-[10px] font-mono uppercase text-[#221610] shadow-xs active:scale-95"
+              >
+                <SlidersHorizontal className="w-2.5 h-2.5 text-[#D4AF37]" />
+                <span>Filters</span>
+              </button>
+
+              {/* Sort Selector with Custom Chevron */}
+              <div className="relative inline-flex items-center">
+                <select
+                  value={activeSort}
+                  onChange={(e) => updateParam("sort", e.target.value)}
+                  aria-label="Sort products"
+                  className="appearance-none pl-2.5 pr-5 py-0.5 rounded-full bg-white border border-[#D3C4AC] text-[10px] font-mono uppercase text-[#221610] shadow-xs focus:outline-none focus:border-[#221610]"
+                >
+                  <option value="newest">Newest</option>
+                  <option value="popular">Popular</option>
+                  <option value="price_asc">Price ↑</option>
+                  <option value="price_desc">Price ↓</option>
+                </select>
+                <ChevronDown className="w-3 h-3 text-[#6B5D50] absolute right-1.5 pointer-events-none" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ── DESKTOP CONTROLS (Single spacious bar) ───────────────── */}
+        <div className="hidden md:flex max-w-7xl mx-auto px-6 lg:px-8 py-2.5 items-center justify-between gap-4">
+          {/* Category Navigation Pills */}
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5 shrink min-w-0">
+            <button
+              onClick={() => updateParam("category", "")}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-mono uppercase tracking-wider transition-colors shrink-0 ${
+                !activeCategory
+                  ? "bg-[#221610] text-[#FAF9F6] shadow-sm font-bold"
+                  : "bg-white/80 border border-[#D3C4AC]/60 text-[#6B5D50] hover:text-[#221610]"
               }`}
             >
               All Items
@@ -104,10 +182,10 @@ export default function ShopClientView({
                 <button
                   key={c.slug}
                   onClick={() => updateParam("category", isActive ? "" : c.slug)}
-                  className={`relative px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-mono uppercase tracking-wider transition-colors duration-200 shrink-0 ${
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-mono uppercase tracking-wider transition-colors shrink-0 ${
                     isActive
-                      ? "text-[#FFF9F1] bg-[#35221A]"
-                      : "text-[#6B5D50] hover:text-[#35221A] hover:bg-[#E2D4BF]"
+                      ? "bg-[#221610] text-[#FAF9F6] shadow-sm font-bold"
+                      : "bg-white/80 border border-[#D3C4AC]/60 text-[#6B5D50] hover:text-[#221610]"
                   }`}
                 >
                   {c.name}
@@ -116,68 +194,68 @@ export default function ShopClientView({
             })}
           </div>
 
-          {/* Right Controls: Slim Price Inputs, Sort Dropdown & Product Count */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0 ml-auto">
-            {/* Desktop Numeric Price Filter Inputs */}
+          {/* Right Controls: Price Inputs, Sort, Count */}
+          <div className="flex items-center gap-3 shrink-0 ml-auto">
+            {/* Price Inputs */}
             <form onSubmit={handleApplyPrice} className="hidden 2xl:flex items-center gap-1.5">
-              <span className="text-[10px] font-mono text-[#8A7A68] uppercase">₹</span>
+              <span className="text-[10px] font-mono text-[#8A7A68]">₹</span>
               <input
                 type="number"
                 placeholder="Min"
                 value={minPrice}
                 onChange={(e) => setMinPrice(e.target.value)}
-                className="w-14 px-1.5 py-0.5 text-[10px] font-mono bg-[#FFF9F1] border border-[#D3C4AC] rounded text-[#35221A] focus:outline-none focus:border-[#35221A]"
+                className="w-16 px-2 py-1 text-xs font-mono bg-white border border-[#D3C4AC] rounded-full text-[#35221A] focus:outline-none focus:border-[#35221A]"
               />
-              <span className="text-[#8A7A68] font-mono text-[10px]">–</span>
+              <span className="text-[#8A7A68] font-mono text-xs">–</span>
               <input
                 type="number"
                 placeholder="Max"
                 value={maxPrice}
                 onChange={(e) => setMaxPrice(e.target.value)}
-                className="w-14 px-1.5 py-0.5 text-[10px] font-mono bg-[#FFF9F1] border border-[#D3C4AC] rounded text-[#35221A] focus:outline-none focus:border-[#35221A]"
+                className="w-16 px-2 py-1 text-xs font-mono bg-white border border-[#D3C4AC] rounded-full text-[#35221A] focus:outline-none focus:border-[#35221A]"
               />
               <button
                 type="submit"
-                className="px-2 py-0.5 text-[10px] font-mono tracking-wider uppercase bg-[#35221A] text-[#FFF9F1] rounded hover:bg-[#6B4633] transition"
+                className="px-2.5 py-1 text-xs font-mono tracking-wider uppercase bg-[#35221A] text-[#FAF9F6] rounded-full hover:bg-[#6B4633] transition"
               >
                 Go
               </button>
             </form>
 
-            {/* Mobile / Compact Filter Trigger */}
+            {/* Filter Trigger for < 2xl screens */}
             <button
               onClick={() => setMobileFilterOpen(true)}
-              className="2xl:hidden flex items-center gap-1 px-2.5 py-1 bg-[#FFF9F1] border border-[#D3C4AC] rounded text-[10px] sm:text-[11px] font-mono uppercase text-[#35221A]"
+              className="2xl:hidden flex items-center gap-1.5 px-3 py-1.5 bg-white border border-[#D3C4AC] rounded-full text-xs font-mono uppercase text-[#35221A] shadow-sm hover:border-[#35221A] transition"
             >
-              <Filter className="w-3 h-3" />
+              <SlidersHorizontal className="w-3.5 h-3.5 text-[#D4AF37]" />
               <span>Filters</span>
             </button>
 
-            {/* Sort Selector */}
-            <div className="flex items-center gap-1">
-              <ArrowUpDown className="w-3 h-3 text-[#8A7A68] hidden sm:block" />
+            {/* Sort Selector with Custom Chevron */}
+            <div className="relative inline-flex items-center">
               <select
                 value={activeSort}
                 onChange={(e) => updateParam("sort", e.target.value)}
                 aria-label="Sort products"
-                className="text-[10px] sm:text-[11px] font-mono bg-[#FFF9F1] text-[#35221A] border border-[#D3C4AC] rounded px-2 py-1 focus:outline-none focus:border-[#35221A]"
+                className="appearance-none pl-3.5 pr-8 py-1.5 text-xs font-mono bg-white text-[#35221A] border border-[#D3C4AC] rounded-full focus:outline-none focus:border-[#35221A] shadow-sm cursor-pointer"
               >
                 <option value="newest">Featured / Newest</option>
                 <option value="popular">Most Popular</option>
                 <option value="price_asc">Price: Low → High</option>
                 <option value="price_desc">Price: High → Low</option>
               </select>
+              <ChevronDown className="w-3.5 h-3.5 text-[#6B5D50] absolute right-3 pointer-events-none" />
             </div>
 
             {/* Product Counter */}
-            <span className="text-[10px] sm:text-[11px] font-mono text-[#8A7A68] uppercase whitespace-nowrap pl-1.5 border-l border-[#D3C4AC] hidden sm:inline-block">
+            <span className="text-xs font-mono text-[#8A7A68] uppercase whitespace-nowrap pl-2 border-l border-[#D3C4AC]/60">
               {pagination.total} {pagination.total === 1 ? "Item" : "Items"}
             </span>
 
             {hasActiveFilters && (
               <button
                 onClick={handleClearFilters}
-                className="text-[10px] font-mono text-[#8A7A68] hover:text-[#35221A] underline tracking-wider uppercase"
+                className="text-xs font-mono text-[#D4AF37] hover:text-[#35221A] underline tracking-wider uppercase font-bold"
               >
                 Clear
               </button>
@@ -201,7 +279,7 @@ export default function ShopClientView({
             </p>
             <button
               onClick={handleClearFilters}
-              className="px-6 py-2.5 bg-[#35221A] text-[#FFF9F1] text-xs font-mono tracking-widest uppercase hover:bg-[#6B4633] transition"
+              className="px-6 py-2.5 bg-[#35221A] text-[#FAF9F6] text-xs font-mono tracking-widest uppercase hover:bg-[#6B4633] transition"
             >
               Try Again / Reset Filters
             </button>
@@ -242,7 +320,7 @@ export default function ShopClientView({
               animate={{ y: 0 }}
               exit={{ y: "100%" }}
               transition={{ type: "spring", damping: 25, stiffness: 200 }}
-              className="w-full bg-[#FFF9F1] rounded-t-2xl p-6 shadow-2xl max-h-[85vh] overflow-y-auto border-t border-[#D3C4AC]"
+              className="w-full bg-[#FAF9F6] rounded-t-2xl p-6 shadow-2xl max-h-[85vh] overflow-y-auto border-t border-[#D3C4AC] pb-safe"
             >
               <div className="flex items-center justify-between pb-4 border-b border-[#D3C4AC] mb-6">
                 <div>
@@ -272,7 +350,7 @@ export default function ShopClientView({
                     placeholder="Min"
                     value={minPrice}
                     onChange={(e) => setMinPrice(e.target.value)}
-                    className="w-full px-3 py-2 text-xs font-mono bg-[#FFF9F1] border border-[#D3C4AC] rounded text-[#35221A]"
+                    className="w-full px-3 py-2 text-xs font-mono bg-[#FAF9F6] border border-[#D3C4AC] rounded text-[#35221A]"
                   />
                   <span className="text-[#8A7A68] font-mono">–</span>
                   <input
@@ -280,7 +358,7 @@ export default function ShopClientView({
                     placeholder="Max"
                     value={maxPrice}
                     onChange={(e) => setMaxPrice(e.target.value)}
-                    className="w-full px-3 py-2 text-xs font-mono bg-[#FFF9F1] border border-[#D3C4AC] rounded text-[#35221A]"
+                    className="w-full px-3 py-2 text-xs font-mono bg-[#FAF9F6] border border-[#D3C4AC] rounded text-[#35221A]"
                   />
                 </div>
               </div>
@@ -301,11 +379,10 @@ export default function ShopClientView({
                             updateParam("collection", isActive ? "" : col.slug);
                             setMobileFilterOpen(false);
                           }}
-                          className={`text-xs font-mono px-3 py-1.5 rounded border ${
-                            isActive
-                              ? "bg-[#35221A] text-[#FFF9F1] border-[#35221A]"
-                              : "bg-[#FFF9F1] text-[#35221A] border-[#D3C4AC]"
-                          }`}
+                          className={`text-xs font-mono px-3 py-1.5 rounded border ${isActive
+                              ? "bg-[#35221A] text-[#FAF9F6] border-[#35221A]"
+                              : "bg-[#FAF9F6] text-[#35221A] border-[#D3C4AC]"
+                            }`}
                         >
                           {col.name}
                         </button>
@@ -331,7 +408,7 @@ export default function ShopClientView({
                     handleApplyPrice(e);
                     setMobileFilterOpen(false);
                   }}
-                  className="flex-1 py-3 bg-[#35221A] text-xs font-mono uppercase tracking-wider text-[#FFF9F1]"
+                  className="flex-1 py-3 bg-[#35221A] text-xs font-mono uppercase tracking-wider text-[#FAF9F6]"
                 >
                   Apply Filters
                 </button>

@@ -10,26 +10,27 @@ const config: Config = {
     extend: {
       colors: {
         sidzil: {
-          primary: "#6B4633",     // Primary Brown
+          espresso: "#251711",    // Deep Architectural Espresso
+          primary: "#6B4633",     // Primary Warm Bronze
           dark: "#4B2F23",        // Dark Brown
           chocolate: "#35221A",   // Deep Chocolate
-          softBeige: "#E7D6C1",   // Soft Beige
+          softBeige: "#E7D6C1",   // Champagne Sand
           lightBeige: "#F1E5D5",  // Light Beige
           cream: "#F7F0E6",       // Cream
-          offWhite: "#FFF9F1",    // Off White
-          text: "#2B1B14",        // Dark Text
+          offWhite: "#FAF9F6",    // Soft Ivory
+          text: "#251711",        // Deep Espresso Text
           taupe: "#B89F87",       // Taupe
           muted: "#8C7B70",
           accent: "#9E6D52",
         },
       },
       fontFamily: {
-        display: ["'Cormorant Garamond'", "'Playfair Display'", "'Cinzel'", "Georgia", "serif"],
-        serif: ["'Cormorant Garamond'", "'Playfair Display'", "'Cinzel'", "Georgia", "serif"],
-        luxury: ["'Cinzel'", "'Cormorant Garamond'", "'Italiana'", "'Playfair Display'", "Georgia", "serif"],
-        sans: ["'Plus Jakarta Sans'", "-apple-system", "BlinkMacSystemFont", "'Segoe UI'", "sans-serif"],
-        heading: ["'Cormorant Garamond'", "'Playfair Display'", "'Cinzel'", "Georgia", "serif"],
-        mono: ["'JetBrains Mono'", "'Fira Code'", "ui-monospace", "SFMono-Regular", "Menlo", "Monaco", "Consolas", "monospace"],
+        display: ["var(--font-cormorant-garamond)", "Georgia", "serif"],
+        heading: ["var(--font-cormorant-garamond)", "Georgia", "serif"],
+        sans: ["var(--font-plus-jakarta-sans)", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+        serif: ["var(--font-cormorant-garamond)", "Georgia", "serif"],
+        luxury: ["var(--font-cormorant-garamond)", "var(--font-playfair-display)", "Georgia", "serif"],
+        mono: ["var(--font-jetbrains-mono)", "'Fira Code'", "ui-monospace", "monospace"],
       },
       keyframes: {
         marquee: {

@@ -1,6 +1,7 @@
 import React from "react";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
+import { isStaffRole } from "@/lib/rbac";
 import AdminLayoutClient from "@/components/admin/AdminLayoutClient";
 
 export const dynamic = "force-dynamic";
@@ -12,8 +13,8 @@ export default async function AdminLayout({
 }) {
   const user = await getCurrentUser();
 
-  // Protect admin routes server-side
-  if (!user || (user.role !== "ADMIN" && user.role !== "SUPER_ADMIN")) {
+  // Protect admin routes server-side for verified staff roles
+  if (!user || !isStaffRole(user.role)) {
     redirect("/login?error=admin_unauthorized");
   }
 

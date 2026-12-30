@@ -2,54 +2,22 @@
 
 import React, { useRef, useState, useCallback } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { ScrollReveal, ScrollStagger, ScrollStaggerItem } from "./ScrollReveal";
 
-const CATEGORIES = [
-  {
-    title: "Shirts",
-    href: "/shop?category=shirts",
-    image:
-      "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=700&q=80",
-    subtitle: "Editorial Essentials",
-  },
-  {
-    title: "T-Shirts",
-    href: "/shop?category=t-shirts",
-    image:
-      "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=700&q=80",
-    subtitle: "Everyday Comfort",
-  },
-  {
-    title: "Hoodies",
-    href: "/shop?category=hoodies",
-    image:
-      "https://images.unsplash.com/photo-1556821840-3a63f15732ce?auto=format&fit=crop&w=700&q=80",
-    subtitle: "Signature Warmth",
-  },
-  {
-    title: "Cargo Pants",
-    href: "/shop?category=cargo-pants",
-    image:
-      "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?auto=format&fit=crop&w=700&q=80",
-    subtitle: "Utility & Style",
-  },
-  {
-    title: "Outerwear",
-    href: "/shop?category=outerwear",
-    image:
-      "https://images.unsplash.com/photo-1548126032-079a0fb0099d?auto=format&fit=crop&w=700&q=80",
-    subtitle: "Layer Up",
-  },
-  {
-    title: "Bottoms",
-    href: "/shop?category=bottoms",
-    image:
-      "https://images.unsplash.com/photo-1473966968600-fa801b869a1a?auto=format&fit=crop&w=700&q=80",
-    subtitle: "Refined Silhouettes",
-  },
-];
+export interface CuratedCategoryItem {
+  id?: string;
+  name: string;
+  slug: string;
+  image?: string | null;
+  description?: string | null;
+}
 
-export default function CuratedCollections() {
+interface CuratedCollectionsProps {
+  categories?: CuratedCategoryItem[];
+}
+
+export default function CuratedCollections({ categories }: CuratedCollectionsProps = {}) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [startX, setStartX] = useState(0);
@@ -61,6 +29,17 @@ export default function CuratedCollections() {
     const cardWidth = el.querySelector("[data-card]")?.clientWidth ?? 280;
     el.scrollBy({ left: dir === "next" ? cardWidth + 20 : -(cardWidth + 20), behavior: "smooth" });
   }, []);
+
+  if (!categories || categories.length === 0) {
+    return null;
+  }
+
+  const items = categories.map((cat) => ({
+    title: cat.name,
+    href: `/shop?category=${encodeURIComponent(cat.slug)}`,
+    image: cat.image || "",
+    subtitle: cat.description || "Archival Capsule",
+  }));
 
   // Mouse drag scroll
   const onMouseDown = (e: React.MouseEvent) => {
@@ -77,7 +56,7 @@ export default function CuratedCollections() {
   const onMouseUp = () => setIsDragging(false);
 
   return (
-    <section className="w-full bg-[#FFF9F1] pt-16 pb-12 overflow-hidden">
+    <section className="w-full bg-[#FAF9F6] pt-16 pb-12 overflow-hidden">
       {/* Section Header */}
       <ScrollReveal animation="fade-up" duration={0.95} className="max-w-7xl mx-auto px-6 flex items-end justify-between mb-8">
         <div>
@@ -94,7 +73,7 @@ export default function CuratedCollections() {
           <button
             onClick={() => scroll("prev")}
             aria-label="Previous category"
-            className="w-9 h-9 border border-[#C5B49A] rounded-full flex items-center justify-center text-[#35221A] hover:bg-[#35221A] hover:text-[#FFF9F1] transition-all duration-200 group"
+            className="w-9 h-9 border border-[#C5B49A] rounded-full flex items-center justify-center text-[#35221A] hover:bg-[#35221A] hover:text-[#FAF9F6] transition-all duration-200 group"
           >
             <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M15 18l-6-6 6-6" />
@@ -103,7 +82,7 @@ export default function CuratedCollections() {
           <button
             onClick={() => scroll("next")}
             aria-label="Next category"
-            className="w-9 h-9 border border-[#C5B49A] rounded-full flex items-center justify-center text-[#35221A] hover:bg-[#35221A] hover:text-[#FFF9F1] transition-all duration-200 group"
+            className="w-9 h-9 border border-[#C5B49A] rounded-full flex items-center justify-center text-[#35221A] hover:bg-[#35221A] hover:text-[#FAF9F6] transition-all duration-200 group"
           >
             <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 18l6-6-6-6" />
@@ -116,15 +95,14 @@ export default function CuratedCollections() {
       <ScrollStagger staggerDelay={0.12} className="w-full">
         <div
           ref={scrollRef}
-          className="flex gap-5 pl-6 pr-6 overflow-x-auto scroll-smooth cursor-grab active:cursor-grabbing select-none"
-          style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
+          className="flex gap-3.5 sm:gap-5 px-4 sm:px-6 overflow-x-auto snap-x snap-mandatory scroll-smooth cursor-grab active:cursor-grabbing select-none [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           onMouseDown={onMouseDown}
           onMouseMove={onMouseMove}
           onMouseUp={onMouseUp}
           onMouseLeave={onMouseUp}
         >
-          {CATEGORIES.map((cat) => (
-            <ScrollStaggerItem key={cat.title} className="flex-none w-[220px] sm:w-[260px] md:w-[280px]">
+          {items.map((cat) => (
+            <ScrollStaggerItem key={cat.title} className="flex-none w-[170px] xs:w-[210px] sm:w-[260px] md:w-[280px] snap-start">
               <Link
                 href={cat.href}
                 data-card
@@ -133,12 +111,21 @@ export default function CuratedCollections() {
               >
                 <div className="relative overflow-hidden aspect-[3/4] bg-[#EFE6D6]">
                   {/* Image */}
-                  <img
-                    src={cat.image}
-                    alt={cat.title}
-                    className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
-                    draggable={false}
-                  />
+                  {cat.image ? (
+                    <Image
+                      src={cat.image}
+                      alt={cat.title}
+                      fill
+                      sizes="(max-width: 640px) 210px, 280px"
+                      unoptimized={cat.image.startsWith("data:") || cat.image.startsWith("blob:")}
+                      className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
+                      draggable={false}
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-[#8A7A68] font-mono text-xs uppercase tracking-widest">
+                      {cat.title}
+                    </div>
+                  )}
                   {/* Bottom overlay */}
                   <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1D1714]/70 via-[#1D1714]/20 to-transparent p-4 pt-12 translate-y-1 group-hover:translate-y-0 transition-transform duration-300">
                     <p className="text-[9px] font-mono tracking-[0.25em] uppercase text-white/70 mb-0.5">

@@ -1,15 +1,50 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Save, Trash2, Eye, Plus, ArrowUp, ArrowDown, Star, Sparkles } from "lucide-react";
+import { Save, Trash2, Eye, Plus, ArrowUp, ArrowDown, Star, Sparkles, UploadCloud, Loader2 } from "lucide-react";
 import { useToast } from "@/context/ToastContext";
 import ProductCard from "@/components/ProductCard";
 
+interface ProductVariantItem {
+  id?: string;
+  size: string;
+  color: string;
+  sku: string;
+  stock: number;
+  price: number;
+}
+
+interface InitialProduct {
+  id: string;
+  name: string;
+  slug: string;
+  sku: string;
+  description: string;
+  shortDescription?: string | null;
+  price: number;
+  compareAtPrice?: number | null;
+  categoryId?: string | null;
+  collectionId?: string | null;
+  featured: boolean;
+  isNew: boolean;
+  isActive: boolean;
+  material?: string | null;
+  careInstructions?: string | null;
+  images?: Array<{ id?: string; url: string; alt?: string | null; position?: number }>;
+  variants?: Array<ProductVariantItem & { id: string }>;
+}
+
+interface NamedOption {
+  id: string;
+  name: string;
+}
+
 interface Props {
-  initialProduct: any;
-  categories: any[];
-  collections: any[];
+  initialProduct: InitialProduct;
+  categories: NamedOption[];
+  collections: NamedOption[];
 }
 
 interface ProductImageItem {
@@ -23,6 +58,7 @@ export default function EditProductClient({ initialProduct, categories, collecti
   const router = useRouter();
   const { showToast } = useToast();
   const [submitting, setSubmitting] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   const [form, setForm] = useState({
     name: initialProduct.name,
@@ -43,7 +79,7 @@ export default function EditProductClient({ initialProduct, categories, collecti
 
   const [images, setImages] = useState<ProductImageItem[]>(
     initialProduct.images && initialProduct.images.length > 0
-      ? initialProduct.images.map((img: any, idx: number) => ({
+      ? initialProduct.images.map((img, idx) => ({
           id: img.id,
           url: img.url,
           alt: img.alt || initialProduct.name,
@@ -52,9 +88,9 @@ export default function EditProductClient({ initialProduct, categories, collecti
       : []
   );
 
-  const [variants, setVariants] = useState<any[]>(
+  const [variants, setVariants] = useState<ProductVariantItem[]>(
     initialProduct.variants && initialProduct.variants.length > 0
-      ? initialProduct.variants.map((v: any) => ({
+      ? initialProduct.variants.map((v) => ({
           id: v.id,
           size: v.size,
           color: v.color,
@@ -82,6 +118,44 @@ export default function EditProductClient({ initialProduct, categories, collecti
     setNewImageUrl("");
     setNewImageAlt("");
     showToast("Added image to gallery", "success");
+  };
+
+  const handleSystemFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    setUploadingImage(true);
+    try {
+      const data = new FormData();
+      for (let i = 0; i < files.length; i++) {
+        data.append("files", files[i]);
+      }
+
+      const res = await fetch("/api/admin/upload", {
+        method: "POST",
+        body: data,
+      });
+      const json = await res.json();
+      if (json.success && json.data?.files) {
+        const newImages: ProductImageItem[] = (json.data.files as Array<{ url: string; name?: string }>).map(
+          (f, idx) => ({
+            url: f.url,
+            alt: f.name ? f.name.replace(/\.[^/.]+$/, "") : form.name,
+            position: images.length + idx,
+          })
+        );
+
+        setImages((prev) => [...prev, ...newImages]);
+        showToast(`Uploaded ${newImages.length} image(s) from your system!`, "success");
+      } else {
+        showToast(json.error || "Failed to upload image", "error");
+      }
+    } catch {
+      showToast("Network error uploading image from system", "error");
+    } finally {
+      setUploadingImage(false);
+      e.target.value = "";
+    }
   };
 
   const handleMoveImage = (index: number, direction: "up" | "down") => {
@@ -185,7 +259,7 @@ export default function EditProductClient({ initialProduct, categories, collecti
   };
 
   return (
-    <div className="bg-[#FFF9F1] rounded-2xl border border-[#E7D6C1] p-6 sm:p-8 shadow-sm space-y-8">
+    <div className="bg-[#FAF9F6] rounded-2xl border border-[#E7D6C1] p-6 sm:p-8 shadow-sm space-y-8">
       {/* Top Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E7D6C1] pb-4">
         <div>
@@ -309,32 +383,79 @@ export default function EditProductClient({ initialProduct, categories, collecti
           </div>
 
           {/* Add Image Row */}
-          <div className="p-4 bg-[#F7F0E6] rounded-xl border border-[#E7D6C1] space-y-3">
-            <span className="text-xs font-bold text-[#35221A] uppercase tracking-wider block">
-              Add Image to Gallery
-            </span>
-            <div className="flex flex-col sm:flex-row gap-2">
+          <div className="p-4 bg-[#F7F0E6] rounded-xl border border-[#E7D6C1] space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="text-xs font-bold text-[#35221A] uppercase tracking-wider block">
+                  Add Images to Gallery
+                </span>
+                <p className="text-[11px] text-[#6B4633] mt-0.5">
+                  Upload directly from your system or paste an image URL.
+                </p>
+              </div>
+            </div>
+
+            {/* System File Upload Dropzone / Button */}
+            <div className="border-2 border-dashed border-[#B89F87] rounded-xl p-4 bg-[#FAF9F6] text-center hover:bg-[#F1E5D5]/50 transition-colors">
               <input
-                type="url"
-                placeholder="https://images.unsplash.com/..."
-                value={newImageUrl}
-                onChange={(e) => setNewImageUrl(e.target.value)}
-                className="flex-1 bg-[#FFF9F1] border border-[#D3C4AC] rounded-lg px-3 py-2 text-xs font-mono text-[#35221A] focus:outline-none"
+                type="file"
+                id="edit-system-product-pic"
+                accept="image/*"
+                multiple
+                onChange={handleSystemFileUpload}
+                className="hidden"
+                disabled={uploadingImage}
               />
-              <input
-                type="text"
-                placeholder="Alt description (optional)"
-                value={newImageAlt}
-                onChange={(e) => setNewImageAlt(e.target.value)}
-                className="w-full sm:w-56 bg-[#FFF9F1] border border-[#D3C4AC] rounded-lg px-3 py-2 text-xs text-[#35221A] focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={handleAddImage}
-                className="px-4 py-2 bg-[#35221A] hover:bg-[#6B4633] text-[#FFF9F1] rounded-lg text-xs font-mono tracking-wider uppercase transition flex items-center justify-center gap-1"
+              <label
+                htmlFor="edit-system-product-pic"
+                className="cursor-pointer flex flex-col items-center justify-center gap-2"
               >
-                <Plus className="w-3.5 h-3.5" /> Add
-              </button>
+                <div className="w-10 h-10 rounded-full bg-[#E7D6C1] flex items-center justify-center text-[#4B2F23]">
+                  {uploadingImage ? (
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                  ) : (
+                    <UploadCloud className="w-5 h-5" />
+                  )}
+                </div>
+                <div>
+                  <span className="text-xs font-bold text-[#4B2F23] underline decoration-[#B89F87] underline-offset-4">
+                    {uploadingImage ? "Uploading from system..." : "Upload Picture(s) From System / Computer"}
+                  </span>
+                  <p className="text-[11px] text-[#8C6D58] mt-0.5">
+                    Select PNG, JPG, WEBP, or AVIF (supports multiple files at once)
+                  </p>
+                </div>
+              </label>
+            </div>
+
+            {/* Direct URL input alternative */}
+            <div className="pt-2 border-t border-[#E7D6C1]/60">
+              <span className="text-[11px] text-[#6B4633] font-semibold block mb-1.5">
+                Or add via web image URL:
+              </span>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="url"
+                  placeholder="https://images.unsplash.com/..."
+                  value={newImageUrl}
+                  onChange={(e) => setNewImageUrl(e.target.value)}
+                  className="flex-1 bg-[#FAF9F6] border border-[#D3C4AC] rounded-lg px-3 py-2 text-xs font-mono text-[#35221A] focus:outline-none"
+                />
+                <input
+                  type="text"
+                  placeholder="Alt description (optional)"
+                  value={newImageAlt}
+                  onChange={(e) => setNewImageAlt(e.target.value)}
+                  className="w-full sm:w-56 bg-[#FAF9F6] border border-[#D3C4AC] rounded-lg px-3 py-2 text-xs text-[#35221A] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddImage}
+                  className="px-4 py-2 bg-[#35221A] hover:bg-[#6B4633] text-[#FAF9F6] rounded-lg text-xs font-mono tracking-wider uppercase transition flex items-center justify-center gap-1"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add URL
+                </button>
+              </div>
             </div>
           </div>
 
@@ -353,12 +474,15 @@ export default function EditProductClient({ initialProduct, categories, collecti
                   >
                     {/* Thumbnail */}
                     <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#F7F0E6] rounded-lg mb-2.5">
-                      <img
+                      <Image
                         src={img.url}
-                        alt={img.alt}
-                        className="w-full h-full object-cover"
+                        alt={img.alt || `Image ${idx + 1}`}
+                        fill
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                        unoptimized={img.url.startsWith("data:") || img.url.startsWith("blob:")}
+                        className="object-cover"
                       />
-                      <span className="absolute top-2 left-2 z-10 text-[9px] font-mono font-bold tracking-widest uppercase bg-[#35221A] text-[#FFF9F1] px-2 py-0.5 rounded">
+                      <span className="absolute top-2 left-2 z-10 text-[9px] font-mono font-bold tracking-widest uppercase bg-[#35221A] text-[#FAF9F6] px-2 py-0.5 rounded">
                         #{idx + 1}
                       </span>
                     </div>
@@ -565,77 +689,140 @@ export default function EditProductClient({ initialProduct, categories, collecti
         </div>
 
         {/* Variant Stock & Pricing Editor */}
-        {variants.length > 0 && (
-          <div className="bg-[#FFF9F1] border border-[#E7D6C1] rounded-2xl p-6 sm:p-8 space-y-4">
-            <div className="flex items-center justify-between border-b border-[#E7D6C1] pb-3">
-              <div>
-                <h2 className="text-lg font-serif text-[#2B1B14] font-bold">
-                  Variant Sizes & Inventory Stock
-                </h2>
-                <p className="text-xs text-[#6B4633] mt-0.5">
-                  Update inventory counts and individual variant pricing.
-                </p>
-              </div>
+        <div className="bg-[#FAF9F6] border border-[#E7D6C1] rounded-2xl p-6 sm:p-8 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7D6C1] pb-3">
+            <div>
+              <h2 className="text-lg font-serif text-[#2B1B14] font-bold">
+                Variant Sizes & Inventory Stock
+              </h2>
+              <p className="text-xs text-[#6B4633] mt-0.5">
+                Update stock counts, variant pricing, or add new sizes to this product.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const newSize = prompt("Enter size name (e.g. S, M, L, XL, XXL, Free Size):", "XXL");
+                  if (!newSize || !newSize.trim()) return;
+                  const newSku = `${form.sku}-${newSize.trim().toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`;
+                  setVariants([
+                    ...variants,
+                    {
+                      size: newSize.trim(),
+                      color: variants[0]?.color || "Standard",
+                      sku: newSku,
+                      price: Number(form.price),
+                      stock: 10,
+                    },
+                  ]);
+                  showToast(`Added ${newSize.trim()} variant! Remember to save changes.`, "success");
+                }}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#4B2F23] text-[#FAF9F6] text-xs font-bold uppercase tracking-wider hover:bg-[#35221A] transition"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Variant</span>
+              </button>
               <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-[#E7D6C1] text-[#35221A]">
                 {variants.length} Sizes
               </span>
             </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-[#6B4633] text-[#35221A] font-bold">
-                    <th className="py-2 px-3">Size</th>
-                    <th className="py-2 px-3">Color</th>
-                    <th className="py-2 px-3">SKU</th>
-                    <th className="py-2 px-3">Price (₹)</th>
-                    <th className="py-2 px-3">Units In Stock</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E7D6C1]">
-                  {variants.map((v, idx) => (
-                    <tr key={v.id || idx} className="hover:bg-[#F7F0E6]">
-                      <td className="py-2.5 px-3 font-bold text-[#35221A]">{v.size}</td>
-                      <td className="py-2.5 px-3 text-[#6B4633]">{v.color}</td>
-                      <td className="py-2.5 px-3 font-mono text-[#8C7B70]">{v.sku}</td>
-                      <td className="py-2.5 px-3">
-                        <input
-                          type="number"
-                          value={v.price}
-                          onChange={(e) => {
-                            const updated = [...variants];
-                            updated[idx].price = Number(e.target.value);
-                            setVariants(updated);
-                          }}
-                          className="w-24 bg-[#F7F0E6] border border-[#E7D6C1] rounded px-2 py-1 text-xs text-[#35221A] font-bold focus:outline-none"
-                        />
-                      </td>
-                      <td className="py-2.5 px-3">
-                        <input
-                          type="number"
-                          min={0}
-                          value={v.stock}
-                          onChange={(e) => {
-                            const updated = [...variants];
-                            updated[idx].stock = Math.max(0, Number(e.target.value));
-                            setVariants(updated);
-                          }}
-                          className="w-24 bg-[#F7F0E6] border border-[#E7D6C1] rounded px-2 py-1 text-xs text-[#35221A] font-bold focus:outline-none"
-                        />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
           </div>
-        )}
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-[#6B4633] text-[#35221A] font-bold">
+                  <th className="py-2 px-3">Size</th>
+                  <th className="py-2 px-3">Color</th>
+                  <th className="py-2 px-3">SKU</th>
+                  <th className="py-2 px-3">Price (₹)</th>
+                  <th className="py-2 px-3">Units In Stock</th>
+                  <th className="py-2 px-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E7D6C1]">
+                {variants.map((v, idx) => (
+                  <tr key={v.id || idx} className="hover:bg-[#F7F0E6]">
+                    <td className="py-2.5 px-3 font-bold text-[#35221A]">
+                      <input
+                        type="text"
+                        value={v.size}
+                        onChange={(e) => {
+                          const updated = [...variants];
+                          updated[idx].size = e.target.value;
+                          setVariants(updated);
+                        }}
+                        className="w-16 bg-[#F7F0E6] border border-[#E7D6C1] rounded px-2 py-1 text-xs text-[#35221A] font-bold focus:outline-none"
+                      />
+                    </td>
+                    <td className="py-2.5 px-3 text-[#6B4633]">
+                      <input
+                        type="text"
+                        value={v.color}
+                        onChange={(e) => {
+                          const updated = [...variants];
+                          updated[idx].color = e.target.value;
+                          setVariants(updated);
+                        }}
+                        className="w-24 bg-[#F7F0E6] border border-[#E7D6C1] rounded px-2 py-1 text-xs text-[#35221A] focus:outline-none"
+                      />
+                    </td>
+                    <td className="py-2.5 px-3 font-mono text-[#8C7B70]">{v.sku}</td>
+                    <td className="py-2.5 px-3">
+                      <input
+                        type="number"
+                        value={v.price}
+                        onChange={(e) => {
+                          const updated = [...variants];
+                          updated[idx].price = Number(e.target.value);
+                          setVariants(updated);
+                        }}
+                        className="w-24 bg-[#F7F0E6] border border-[#E7D6C1] rounded px-2 py-1 text-xs text-[#35221A] font-bold focus:outline-none"
+                      />
+                    </td>
+                    <td className="py-2.5 px-3">
+                      <input
+                        type="number"
+                        min={0}
+                        value={v.stock}
+                        onChange={(e) => {
+                          const updated = [...variants];
+                          updated[idx].stock = Math.max(0, Number(e.target.value));
+                          setVariants(updated);
+                        }}
+                        className="w-24 bg-[#F7F0E6] border border-[#E7D6C1] rounded px-2 py-1 text-xs text-[#35221A] font-bold focus:outline-none"
+                      />
+                    </td>
+                    <td className="py-2.5 px-3 text-right">
+                      {variants.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (confirm(`Remove size ${v.size}?`)) {
+                              setVariants(variants.filter((_, i) => i !== idx));
+                              showToast(`Removed size ${v.size}. Save changes to apply.`, "info");
+                            }
+                          }}
+                          className="p-1 text-stone-400 hover:text-red-600 transition"
+                          title="Remove variant"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
 
         {/* Submit */}
         <button
           type="submit"
           disabled={submitting}
-          className="flex items-center justify-center gap-2 w-full py-4 bg-[#35221A] hover:bg-[#6B4633] text-[#FFF9F1] text-xs font-mono tracking-widest uppercase transition shadow-md disabled:opacity-50"
+          className="flex items-center justify-center gap-2 w-full py-4 bg-[#35221A] hover:bg-[#6B4633] text-[#FAF9F6] text-xs font-mono tracking-widest uppercase transition shadow-md disabled:opacity-50"
         >
           <Save className="w-4 h-4" />
           {submitting ? "Updating..." : "Save Product & Image Changes"}

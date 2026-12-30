@@ -12,8 +12,15 @@ export default function WhatsAppButton() {
     "Hello SIDZIL! I have an inquiry about styles, sizing, or my order."
   );
 
+  const isProductPage = pathname?.startsWith("/products/");
+
   return (
-    <aside aria-label="Customer support" className="fixed bottom-6 right-5 sm:bottom-8 sm:right-8 z-40">
+    <aside
+      aria-label="Customer support"
+      className={`fixed right-4 sm:right-8 z-40 transition-all duration-300 ${
+        isProductPage ? "bottom-20 sm:bottom-8" : "bottom-5 sm:bottom-8"
+      }`}
+    >
       <a
         href={`https://wa.me/${phoneNumber}?text=${defaultMessage}`}
         target="_blank"

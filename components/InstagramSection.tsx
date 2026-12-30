@@ -1,4 +1,5 @@
 import React from "react";
+import Image from "next/image";
 import { ScrollReveal, ScrollStagger, ScrollStaggerItem } from "./ScrollReveal";
 
 function InstagramIcon({ className = "w-4 h-4" }: { className?: string }) {
@@ -40,16 +41,18 @@ export default function InstagramSection() {
           </a>
         </ScrollReveal>
 
-        <ScrollStagger staggerDelay={0.12} className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+        <ScrollStagger staggerDelay={0.12} className="grid grid-cols-2 md:grid-cols-5 gap-3 sm:gap-4">
           {photos.map((src, i) => (
-            <ScrollStaggerItem key={i}>
+            <ScrollStaggerItem key={i} className={i === 4 ? "hidden md:block" : ""}>
               <div className="relative aspect-square rounded-xl overflow-hidden group shadow-sm bg-[#E7D6C1]">
-                <img
+                <Image
                   src={src}
                   alt="SIDZIL Instagram post"
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                  fill
+                  sizes="(max-width: 768px) 50vw, 20vw"
+                  className="object-cover transition-transform duration-500 group-hover:scale-110"
                 />
-                <div className="absolute inset-0 bg-[#35221A]/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center text-[#FFF9F1]">
+                <div className="absolute inset-0 bg-[#35221A]/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center text-[#FAF9F6]">
                   <InstagramIcon className="w-6 h-6" />
                 </div>
               </div>

@@ -19,6 +19,7 @@ export async function GET() {
       phone: true,
       role: true,
       image: true,
+      mfaEnabled: true,
       createdAt: true,
       addresses: { orderBy: { isDefault: "desc" } },
     },

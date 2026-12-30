@@ -44,7 +44,7 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="pt-24 pb-20 bg-[#FFF9F1] min-h-screen">
+    <div className="pt-24 pb-20 bg-[#FAF9F6] min-h-screen">
       <div className="max-w-7xl mx-auto px-6">
         {/* Header */}
         <ScrollReveal animation="fade-up" duration={0.95} className="py-8 sm:py-12 border-b border-[#D3C4AC] mb-12">
@@ -91,7 +91,7 @@ export default function ContactPage() {
             </div>
 
             {/* WhatsApp VIP Assistance */}
-            <div className="border border-[#D3C4AC] bg-[#FFF9F1] p-6 flex items-center justify-between gap-4">
+            <div className="border border-[#D3C4AC] bg-[#FAF9F6] p-6 flex items-center justify-between gap-4">
               <div>
                 <p className="text-[10px] font-mono tracking-widest text-[#6B4633] uppercase mb-1">
                   Instant Support
@@ -113,7 +113,7 @@ export default function ContactPage() {
           </ScrollReveal>
 
           {/* Right Column: Clean Form */}
-          <ScrollReveal animation="fade-left" duration={0.95} distance={28} className="border border-[#D3C4AC] bg-[#FFF9F1] p-8 sm:p-10">
+          <ScrollReveal animation="fade-left" duration={0.95} distance={28} className="border border-[#D3C4AC] bg-[#FAF9F6] p-8 sm:p-10">
             <h3 className="font-display text-2xl font-bold text-[#35221A] mb-6">
               Send a Note
             </h3>
@@ -177,7 +177,7 @@ export default function ContactPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-3.5 bg-[#4B2F23] hover:bg-[#35221A] text-[#FFF9F1] text-xs font-mono tracking-widest uppercase transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                className="w-full py-3.5 bg-[#4B2F23] hover:bg-[#35221A] text-[#FAF9F6] text-xs font-mono tracking-widest uppercase transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>{submitting ? "Transmitting..." : "Send Message"}</span>

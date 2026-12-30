@@ -1,4 +1,9 @@
 import { prisma } from "@/lib/prisma";
+import {
+  calculateShippingFee,
+  DEFAULT_SHIPPING_CONFIG,
+  ShippingConfig,
+} from "@/lib/shipping-constants";
 
 export interface CartCalculationResult {
   items: Array<{
@@ -24,9 +29,6 @@ export interface CartCalculationResult {
   freeShippingShortfall: number;
 }
 
-const FREE_SHIPPING_THRESHOLD = 1499;
-const STANDARD_SHIPPING_FEE = 99;
-
 export async function getCartOrCreate(userId?: string, guestId?: string) {
   if (!userId && !guestId) return null;
 
@@ -50,24 +52,49 @@ export async function getCartOrCreate(userId?: string, guestId?: string) {
   });
 
   if (!cart) {
-    cart = await prisma.cart.create({
-      data: userId ? { userId } : { guestId: guestId! },
-      include: {
-        items: {
-          include: {
-            variant: {
-              include: {
-                product: {
-                  include: {
-                    images: { orderBy: { position: "asc" }, take: 1 },
+    try {
+      cart = await prisma.cart.create({
+        data: userId ? { userId } : { guestId: guestId! },
+        include: {
+          items: {
+            include: {
+              variant: {
+                include: {
+                  product: {
+                    include: {
+                      images: { orderBy: { position: "asc" }, take: 1 },
+                    },
                   },
                 },
               },
             },
           },
         },
-      },
-    });
+      });
+    } catch (err: unknown) {
+      if (typeof err === "object" && err !== null && "code" in err && (err as { code?: string }).code === "P2002") {
+        cart = await prisma.cart.findFirst({
+          where: userId ? { userId } : { guestId },
+          include: {
+            items: {
+              include: {
+                variant: {
+                  include: {
+                    product: {
+                      include: {
+                        images: { orderBy: { position: "asc" }, take: 1 },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        });
+      } else {
+        throw err;
+      }
+    }
   }
 
   return cart;
@@ -91,7 +118,8 @@ export function calculateCartTotals(
       };
     };
   }>,
-  appliedDiscount: number = 0
+  appliedDiscount: number = 0,
+  shippingConfig: ShippingConfig = DEFAULT_SHIPPING_CONFIG
 ): CartCalculationResult {
   let subtotal = 0;
   let itemCount = 0;
@@ -122,10 +150,11 @@ export function calculateCartTotals(
   });
 
   const discount = Math.min(appliedDiscount, subtotal);
-  const shipping = subtotal >= FREE_SHIPPING_THRESHOLD || subtotal === 0 ? 0 : STANDARD_SHIPPING_FEE;
+  const shipping = calculateShippingFee(subtotal, shippingConfig);
   const total = Math.max(0, subtotal - discount + shipping);
 
-  const freeShippingShortfall = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
+  const freeShippingThreshold = Math.max(0, shippingConfig.freeShippingThreshold);
+  const freeShippingShortfall = Math.max(0, freeShippingThreshold - subtotal);
 
   return {
     items,
@@ -134,7 +163,7 @@ export function calculateCartTotals(
     shipping,
     total,
     itemCount,
-    freeShippingThreshold: FREE_SHIPPING_THRESHOLD,
+    freeShippingThreshold,
     freeShippingShortfall,
   };
 }

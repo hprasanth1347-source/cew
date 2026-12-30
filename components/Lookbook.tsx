@@ -2,6 +2,7 @@
 
 import React, { useRef } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { ChevronLeft, ChevronRight, ArrowUpRight } from "lucide-react";
 import { ScrollReveal, ScrollStagger, ScrollStaggerItem } from "./ScrollReveal";
 
@@ -62,14 +63,14 @@ export default function Lookbook() {
           <div className="flex items-center gap-3 mt-4 sm:mt-0">
             <button
               onClick={() => scroll("left")}
-              className="w-10 h-10 rounded-full border border-[#B89F87] flex items-center justify-center text-[#35221A] hover:bg-[#35221A] hover:text-[#FFF9F1] transition shadow-sm"
+              className="w-10 h-10 rounded-full border border-[#B89F87] flex items-center justify-center text-[#35221A] hover:bg-[#35221A] hover:text-[#FAF9F6] transition shadow-sm"
               aria-label="Scroll left"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
             <button
               onClick={() => scroll("right")}
-              className="w-10 h-10 rounded-full border border-[#B89F87] flex items-center justify-center text-[#35221A] hover:bg-[#35221A] hover:text-[#FFF9F1] transition shadow-sm"
+              className="w-10 h-10 rounded-full border border-[#B89F87] flex items-center justify-center text-[#35221A] hover:bg-[#35221A] hover:text-[#FAF9F6] transition shadow-sm"
               aria-label="Scroll right"
             >
               <ChevronRight className="w-5 h-5" />
@@ -90,15 +91,17 @@ export default function Lookbook() {
                 className="snap-start flex-none w-[280px] sm:w-[360px] lg:w-[400px] group relative rounded-2xl overflow-hidden shadow-lg bg-[#E7D6C1]"
               >
                 <div className="aspect-[3/4] relative overflow-hidden">
-                  <img
+                  <Image
                     src={item.image}
                     alt={item.title}
-                    className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
+                    fill
+                    sizes="(max-width: 640px) 280px, (max-width: 1024px) 360px, 400px"
+                    className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#2B1B14]/85 via-transparent to-transparent" />
                 </div>
 
-                <div className="absolute bottom-0 left-0 right-0 p-6 text-[#FFF9F1] flex flex-col justify-end">
+                <div className="absolute bottom-0 left-0 right-0 p-6 text-[#FAF9F6] flex flex-col justify-end">
                   <span className="text-xs font-mono tracking-widest text-[#E7D6C1] uppercase mb-1">
                     {item.title}
                   </span>
@@ -107,7 +110,7 @@ export default function Lookbook() {
                   </h3>
                   <Link
                     href={item.link}
-                    className="inline-flex items-center gap-2 text-xs font-bold tracking-widest uppercase text-[#FFF9F1] group-hover:text-[#E7D6C1] transition"
+                    className="inline-flex items-center gap-2 text-xs font-bold tracking-widest uppercase text-[#FAF9F6] group-hover:text-[#E7D6C1] transition"
                   >
                     <span>SHOP THIS LOOK</span>
                     <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />

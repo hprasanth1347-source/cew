@@ -1,8 +1,10 @@
 import React from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, MapPin, CreditCard, ShieldCheck } from "lucide-react";
+import { ArrowLeft, CreditCard } from "lucide-react";
 import { prisma } from "@/lib/prisma";
+import AdminOrderShippingCard from "@/components/admin/AdminOrderShippingCard";
+import AdminOrderControls from "@/components/admin/AdminOrderControls";
 
 export const dynamic = "force-dynamic";
 
@@ -13,14 +15,40 @@ export default async function AdminOrderDetailPage({ params }: { params: { id: s
       items: true,
       payments: true,
       user: true,
+      statusHistory: {
+        orderBy: { createdAt: "desc" },
+      },
+      shipments: {
+        include: {
+          events: {
+            orderBy: { eventTimestamp: "desc" },
+          },
+        },
+      },
     },
   });
 
   if (!order) notFound();
 
-  let shippingAddress: any = null;
+  let shippingAddress: {
+    addressLine1?: string;
+    addressLine2?: string | null;
+    city?: string;
+    state?: string;
+    postalCode?: string;
+    country?: string;
+  } | null = null;
   try {
-    shippingAddress = order.shippingAddress ? JSON.parse(order.shippingAddress) : null;
+    shippingAddress = order.shippingAddress
+      ? (JSON.parse(order.shippingAddress) as {
+          addressLine1?: string;
+          addressLine2?: string | null;
+          city?: string;
+          state?: string;
+          postalCode?: string;
+          country?: string;
+        })
+      : null;
   } catch {
     shippingAddress = null;
   }
@@ -35,12 +63,12 @@ export default async function AdminOrderDetailPage({ params }: { params: { id: s
       </Link>
 
       {/* Header */}
-      <div className="bg-[#35221A] text-[#FFF9F1] rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-[#35221A] text-[#FAF9F6] rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <span className="text-[10px] font-mono tracking-widest text-[#E7D6C1] uppercase">
             ADMIN ORDER RECORD
           </span>
-          <h1 className="text-2xl sm:text-3xl font-bold font-mono tracking-tight text-[#FFF9F1] mt-1">
+          <h1 className="text-2xl sm:text-3xl font-bold font-mono tracking-tight text-[#FAF9F6] mt-1">
             #{order.orderNumber}
           </h1>
           <p className="text-xs text-[#E7D6C1]/80 mt-1">
@@ -50,7 +78,7 @@ export default async function AdminOrderDetailPage({ params }: { params: { id: s
 
         <div className="flex flex-col sm:items-end">
           <span className="text-xs uppercase text-[#E7D6C1] font-semibold">Total Value</span>
-          <span className="text-2xl font-extrabold text-[#FFF9F1]">
+          <span className="text-2xl font-extrabold text-[#FAF9F6]">
             ₹{order.total.toLocaleString("en-IN")}
           </span>
           <span className="text-xs bg-[#E7D6C1] text-[#35221A] font-bold px-2 py-0.5 rounded-full mt-1 uppercase">
@@ -59,9 +87,26 @@ export default async function AdminOrderDetailPage({ params }: { params: { id: s
         </div>
       </div>
 
+      {/* Order Status, Notes & Transition History */}
+      <AdminOrderControls
+        orderId={order.id}
+        currentStatus={order.status}
+        currentNotes={order.notes}
+        statusHistory={order.statusHistory}
+      />
+
+      {/* Shipping & Delivery Fulfillment Console */}
+      <AdminOrderShippingCard
+        orderId={order.id}
+        orderNumber={order.orderNumber}
+        orderStatus={order.status}
+        paymentStatus={order.paymentStatus}
+        shipments={order.shipments}
+      />
+
       <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
         {/* Items Table */}
-        <div className="md:col-span-8 bg-[#FFF9F1] rounded-2xl border border-[#E7D6C1] p-6 shadow-sm">
+        <div className="md:col-span-8 bg-[#FAF9F6] rounded-2xl border border-[#E7D6C1] p-6 shadow-sm">
           <h3 className="text-sm font-bold font-serif uppercase tracking-wider text-[#35221A] mb-4">
             ORDER LINE ITEMS
           </h3>

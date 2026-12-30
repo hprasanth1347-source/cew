@@ -2,15 +2,15 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
+import Script from "next/script";
 import { useRouter } from "next/navigation";
 import {
   ShieldCheck,
   CreditCard,
   Truck,
-  CheckCircle2,
   Lock,
   ArrowRight,
-  AlertCircle,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
@@ -39,7 +39,7 @@ export default function CheckoutPage() {
     saveAddress: true,
   });
 
-  const [paymentMethod, setPaymentMethod] = useState<"RAZORPAY" | "COD" | "DEMO">("RAZORPAY");
+  const [paymentMethod, setPaymentMethod] = useState<"RAZORPAY" | "COD">("RAZORPAY");
   const [isProcessing, setIsProcessing] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState("");
 
@@ -111,7 +111,7 @@ export default function CheckoutPage() {
         return;
       }
 
-      // Online Razorpay Payment (live/test or demo mode)
+      // Online Razorpay Payment
       const payRes = await fetch("/api/payments/razorpay/create-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -120,81 +120,78 @@ export default function CheckoutPage() {
 
       const payData = await payRes.json();
       if (!payRes.ok) {
-        error("Payment initialization failed");
+        error(payData.message || "Payment initialization failed");
         setIsProcessing(false);
         return;
       }
 
-      const { gatewayOrderId, isDemoMode } = payData.data;
+      const { gatewayOrderId } = payData.data;
 
-      if (isDemoMode) {
-        // Immediate seamless verification in demo mode
-        const verifyRes = await fetch("/api/payments/razorpay/verify", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            orderId,
-            razorpay_order_id: gatewayOrderId,
-            razorpay_payment_id: `pay_demo_${Date.now()}`,
-            razorpay_signature: `demo_sig_${gatewayOrderId}`,
-            method: "UPI (Demo)",
-          }),
-        });
-
-        if (verifyRes.ok) {
-          success(`Payment verified! Order #${orderNumber} confirmed.`);
-          await refreshCart();
-          router.push(`/account/orders/${orderId}?confirmed=true`);
-        } else {
-          error("Payment verification failed");
-          setIsProcessing(false);
+      const RazorpayCtor = (
+        window as unknown as {
+          Razorpay?: new (opts: Record<string, unknown>) => { open: () => void };
         }
-      } else {
-        // Live Razorpay popup (if Razorpay script is present)
-        const options = {
-          key: payData.data.keyId,
-          amount: payData.data.amount,
-          currency: payData.data.currency,
-          name: "SIDZIL",
-          description: `Order #${orderNumber}`,
-          order_id: gatewayOrderId,
-          handler: async function (response: any) {
-            const verifyRes = await fetch("/api/payments/razorpay/verify", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                orderId,
-                razorpay_order_id: response.razorpay_order_id,
-                razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_signature: response.razorpay_signature,
-              }),
-            });
+      ).Razorpay;
 
-            if (verifyRes.ok) {
-              success(`Payment successful! Order #${orderNumber} confirmed.`);
-              await refreshCart();
-              router.push(`/account/orders/${orderId}?confirmed=true`);
-            } else {
-              error("Payment verification failed on server");
-            }
-          },
-          prefill: {
-            name: formData.customerName,
-            email: formData.customerEmail,
-            contact: formData.customerPhone,
-          },
-          theme: {
-            color: "#4B2F23",
-          },
-        };
-
-        const rzp = new (window as any).Razorpay(options);
-        rzp.open();
+      if (!RazorpayCtor) {
+        error("Razorpay checkout failed to load. Please refresh and try again.");
+        setIsProcessing(false);
+        return;
       }
-    } catch (err: any) {
+
+      const options = {
+        key: payData.data.keyId,
+        amount: payData.data.amount,
+        currency: payData.data.currency,
+        name: "SIDZIL",
+        description: `Order #${orderNumber}`,
+        order_id: gatewayOrderId,
+        handler: async function (response: {
+          razorpay_order_id: string;
+          razorpay_payment_id: string;
+          razorpay_signature: string;
+        }) {
+          const verifyRes = await fetch("/api/payments/razorpay/verify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              orderId,
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+            }),
+          });
+
+          if (verifyRes.ok) {
+            success(`Payment successful! Order #${orderNumber} confirmed.`);
+            await refreshCart();
+            router.push(`/account/orders/${orderId}?confirmed=true`);
+          } else {
+            error("Payment verification failed on server");
+            setIsProcessing(false);
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            setIsProcessing(false);
+          },
+        },
+        prefill: {
+          name: formData.customerName,
+          email: formData.customerEmail,
+          contact: formData.customerPhone,
+        },
+        theme: {
+          color: "#4B2F23",
+        },
+      };
+
+      const rzp = new RazorpayCtor(options);
+      rzp.open();
+      return;
+    } catch (err: unknown) {
       console.error("Order placement error:", err);
       error("Network error during checkout. Please try again.");
-    } finally {
       setIsProcessing(false);
     }
   };
@@ -213,6 +210,7 @@ export default function CheckoutPage() {
 
   return (
     <div className="pt-28 pb-20 bg-[#FFF9F1] min-h-screen">
+      <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Checkout Steps Progress */}
         <div className="py-6 border-b border-[#E7D6C1] mb-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -478,7 +476,16 @@ export default function CheckoutPage() {
               <div className="divide-y divide-[#E7D6C1] max-h-60 overflow-y-auto mb-4 scrollbar-none pr-1">
                 {items.map((item) => (
                   <div key={item.id} className="py-2.5 flex items-center gap-3">
-                    <img src={item.imageUrl} alt={item.productName} className="w-12 h-14 object-cover rounded bg-[#F1E5D5]" />
+                    <div className="relative w-12 h-14 rounded bg-[#F1E5D5] overflow-hidden shrink-0">
+                      <Image
+                        src={item.imageUrl}
+                        alt={item.productName}
+                        fill
+                        sizes="48px"
+                        unoptimized={item.imageUrl.startsWith("data:") || item.imageUrl.startsWith("blob:")}
+                        className="object-cover"
+                      />
+                    </div>
                     <div className="flex-1 text-xs">
                       <p className="font-semibold text-[#35221A] line-clamp-1">{item.productName}</p>
                       <p className="text-[#6B4633]">Size: {item.size} • Qty: {item.quantity}</p>

@@ -12,7 +12,7 @@ export default function VerifyEmailPage() {
       </div>
 
       <div className="mt-4 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-[#FFF9F1] py-8 px-6 sm:px-10 shadow-lg rounded-3xl border border-[#E7D6C1] text-center space-y-5">
+        <div className="bg-[#FAF9F6] py-8 px-6 sm:px-10 shadow-lg rounded-3xl border border-[#E7D6C1] text-center space-y-5">
           <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto text-emerald-700">
             <CheckCircle2 className="w-10 h-10" />
           </div>

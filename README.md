@@ -1,165 +1,211 @@
-# SIDZIL — Full-Stack Fashion E-Commerce Platform
-> **TAGLINE: WEAR YOUR STORY**
+<div align="center">
 
-A production-ready full-stack fashion e-commerce platform built for the streetwear brand **SIDZIL**, featuring an editorial warm brown/beige aesthetic, high-performance architecture, complete administrative controls, multi-attribute product matrix, live cart and transactional order processing.
+<img src="./public/cew-logo.jpg" alt="CEW Monogram Logo" width="120" style="border-radius: 12px;" />
 
----
+# **C E W**
+### *Wear Your Story.*
 
-## 1. Brand Identity & Visual System
+<p>
+  <strong>Luxury Minimalist Streetwear &amp; Modern Fashion E-Commerce Platform</strong><br/>
+  Engineered with architectural typography, heavyweight aesthetics, and production-grade full-stack security.
+</p>
 
-- **Brand:** SIDZIL
-- **Tagline:** WEAR YOUR STORY
-- **Palette:**
-  - Primary Brown: `#6B4633`
-  - Dark Brown: `#4B2F23`
-  - Deep Chocolate: `#35221A`
-  - Soft Beige: `#E7D6C1`
-  - Light Beige: `#F1E5D5`
-  - Cream: `#F7F0E6`
-  - Off White: `#FFF9F1`
-  - Dark Text: `#2B1B14`
-  - Taupe: `#B89F87`
+<p>
+  <img src="https://img.shields.io/badge/Next.js-14.2_App_Router-251711?style=for-the-badge&logo=nextdotjs&logoColor=FAF9F6" alt="Next.js 14" />
+  <img src="https://img.shields.io/badge/TypeScript-5.x-6B4633?style=for-the-badge&logo=typescript&logoColor=FAF9F6" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Prisma-5.22-35221A?style=for-the-badge&logo=prisma&logoColor=E7D6C1" alt="Prisma" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS-3.4-251711?style=for-the-badge&logo=tailwindcss&logoColor=E7D6C1" alt="Tailwind CSS" />
+  <img src="https://img.shields.io/badge/Tests-25%2F25_Passing-6B4633?style=for-the-badge" alt="Tests" />
+</p>
 
----
+<p>
+  <a href="#-the-atelier-design-system">Design System</a> •
+  <a href="#-architecture">Architecture</a> •
+  <a href="#-features">Features</a> •
+  <a href="#-quick-start">Quick Start</a> •
+  <a href="#-production-deployment">Deploy</a>
+</p>
 
-## 2. Technology Stack
-
-- **Frontend:** Next.js 14 (App Router), React 18, TypeScript, Tailwind CSS, Framer Motion, Lucide Icons.
-- **Backend:** Next.js Route Handlers & Server Actions, Node.js runtime.
-- **Database & ORM:** PostgreSQL compatible (Neon / Supabase) + local zero-config SQLite (`dev.db`), Prisma ORM (`@prisma/client@5.22.0`).
-- **Authentication & Security:** Argon2id / bcrypt password hashing, HTTP-only secure cookie sessions, JWT, Role-Based Access Control (RBAC), rate-limiting middleware, input validation with Zod.
-- **Payments:** Razorpay integration (Order generation, HMAC-SHA256 signature verification, webhooks, and zero-downtime test mode fallback).
-- **Email Delivery:** Resend transactional email architecture with branded HTML templates.
-- **Testing:** Native Node.js test runner with TypeScript assertion harness (`tests/*.test.ts`).
+</div>
 
 ---
 
-## 3. Quick Start (Local Setup)
+> *"Volume without structure is laziness. We engineer every pixel and every garment with precision."*
+
+---
+
+## ✦ The Atelier Design System
+
+**CEW** pairs warm architectural tones with refined editorial typography to deliver a timeless, gallery-like shopping experience.
+
+### Color Palette
+
+| Token | Hex | Swatch | Role |
+| :--- | :---: | :---: | :--- |
+| **Deep Espresso** | `#251711` | ![#251711](https://via.placeholder.com/18/251711/251711.png) | Primary ink, brand wordmark, primary CTAs |
+| **Dark Chocolate** | `#35221A` | ![#35221A](https://via.placeholder.com/18/35221A/35221A.png) | Deep surfaces, active borders, footer accents |
+| **Warm Bronze** | `#6B4633` | ![#6B4633](https://via.placeholder.com/18/6B4633/6B4633.png) | Secondary copy, focus rings, monogram accents |
+| **Champagne Sand** | `#E7D6C1` | ![#E7D6C1](https://via.placeholder.com/18/E7D6C1/E7D6C1.png) | Hairline borders, editorial highlights |
+| **Soft Ivory** | `#FAF9F6` | ![#FAF9F6](https://via.placeholder.com/18/FAF9F6/FAF9F6.png) | Primary canvas & luxury light surfaces |
+
+### Typography Pairing
+
+- **Display & Headings:** `Cormorant Garamond` — High-contrast editorial serif with wide uppercase tracking.
+- **Editorial Accents:** `Playfair Display` — Sweeping italic focal words.
+- **Body & Interface:** `Plus Jakarta Sans` — Crisp, airy readability across product cards and forms.
+- **Micro-Labels & Data:** `JetBrains Mono` — Technical GSM specs, SKUs, and uppercase navigation labels.
+
+---
+
+## ✦ Architecture
+
+```mermaid
+flowchart LR
+    U["Customer / Admin"] --> N["Next.js 14 App Router<br/>(68 Routes & Edge Middleware)"]
+    N --> UI["Editorial Frontend<br/>Tailwind + Motion + Cormorant"]
+    N --> API["Route Handlers<br/>Zod Validation + RBAC + Rate Limit"]
+    API --> ORM["Prisma ORM 5.22"]
+    ORM --> DB[("PostgreSQL (Supabase)<br/>or SQLite (Local Dev)")]
+    API --> PAY["Razorpay Payments<br/>HMAC-SHA256 Webhooks"]
+    API --> MAIL["Resend Email<br/>Transactional Templates"]
+    API --> REDIS["Upstash Redis<br/>Distributed Rate Limiting"]
+```
+
+---
+
+## ✦ Features
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🛍️ Editorial Storefront</h3>
+      <ul>
+        <li>Full-bleed parallax hero with transparent monogram header</li>
+        <li>Dynamic catalog, collections, search &amp; instant filtering</li>
+        <li>Multi-image hover progression on hairline product cards</li>
+        <li>Spring-animated Cart Drawer, Wishlist &amp; Quick View</li>
+        <li>Unified split-screen <code>/login</code> &amp; <code>/register</code> experience</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>🛡️ Security &amp; Auth</h3>
+      <ul>
+        <li>bcrypt password hashing &amp; NIST password strength policy</li>
+        <li>JWT HTTP-only cookies with <code>tokenVersion</code> revocation</li>
+        <li>Optional TOTP 2FA with single-use hashed recovery codes</li>
+        <li>Account lockout, RBAC &amp; BOLA/IDOR ownership guards</li>
+        <li>Edge middleware protection + Firebase Google Sign-In</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>💳 Commerce &amp; Fulfillment</h3>
+      <ul>
+        <li>Server-side price validation &amp; coupon cap engine</li>
+        <li>Atomic inventory reservation preventing overselling</li>
+        <li>Razorpay checkout + timing-safe webhook verification</li>
+        <li>Manual courier/tracking dispatch + live order timeline</li>
+        <li>Automated Vercel cron for abandoned-order cleanup</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>🎛️ Admin Atelier Console</h3>
+      <ul>
+        <li>Live <strong>Brand Settings</strong> manager (name, logo, tagline)</li>
+        <li>Products, variants, inventory &amp; image ordering</li>
+        <li>Orders, returns, manual shipments &amp; review moderation</li>
+        <li>Analytics dashboard, user management &amp; audit logs</li>
+        <li>Maintenance mode gate &amp; 2FA security settings</li>
+      </ul>
+    </td>
+  </tr>
+</table>
+
+---
+
+## ✦ Quick Start
 
 ### Prerequisites
-- Node.js 18.x or 20+
-- npm 9+
+- **Node.js** `18.x` or `20+`
+- **npm** `9+`
 
-### 1. Clone & Install Dependencies
+### Local Development
+
 ```bash
-git clone <repo-url> sidzil
-cd sidzil
+# 1. Install dependencies
 npm install
-```
 
-### 2. Configure Environment Variables
-Copy `.env.example` to `.env`:
-```bash
+# 2. Configure environment variables
 cp .env.example .env
-```
-Default local settings in `.env` are pre-configured to use the local SQLite database (`file:./dev.db`) with instant mock payment fallback.
 
-### 3. Initialize & Seed Database
-```bash
+# 3. Generate Prisma Client & push local SQLite schema
+npx prisma generate
 npx prisma db push
+
+# 4. Seed sample products, collections & admin data (optional)
 npm run seed
-```
 
-This creates the database tables and populates:
-- **Admin account:** `admin@sidzil.com` (Role: `SUPER_ADMIN`)
-- **Customer account:** `arjun@sidzil.com` (Role: `CUSTOMER`)
-- 6 Categories: Hoodies, T-Shirts, Cargo Pants, Jackets, Shirts, Accessories
-- 6 Collections: New Drop, Essentials, Street Collection, Oversized, Winter Collection, Limited Edition
-- 8 Core Garments with complete size variants (XS, S, M, L, XL, XXL)
-- Active coupons: `STORY10` (10% off), `WELCOME200` (₹200 off), `VIP500` (₹500 off)
-- Verified reviews and demo order `SID-2026-000001`
-
-### 4. Start Development Server
-```bash
+# 5. Start the development server
 npm run dev
 ```
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+Visit **`http://localhost:3000`** to explore the storefront.
+
+### Useful Scripts
+
+| Command | Description |
+| :--- | :--- |
+| `npm run dev` | Start Next.js development server |
+| `npm run build` | Build all 68 production routes |
+| `npm run start` | Run the production build locally |
+| `npm run lint` | Run ESLint with Next.js config |
+| `npm test` | Run native Node.js test suite (`25/25` passing) |
+| `npm run deploy:preflight` | Verify security invariants & generate prod secrets |
 
 ---
 
-## 4. Default Seeded Credentials
+## ✦ Production Deployment (Vercel + Supabase)
 
-| Account Role | Email Address | Password | Permissions |
-| :--- | :--- | :--- | :--- |
-| **Super Admin** | `admin@sidzil.com` | `Admin@Sidzil2026!` | Full access to `/admin` dashboard, catalog, inventory, coupons, orders, audit logs |
-| **Customer** | `arjun@sidzil.com` | `Customer@123!` | Storefront customer, cart, wishlist, orders, checkout, profile |
-
----
-
-## 5. Main Storefront Pages & Admin Routes
-
-### Storefront Routes
-- `/`: Cinematic fashion homepage (Hero reveal, preloader, category grid, lookbook, marquee, testimonials)
-- `/shop`: Interactive catalogue with multi-facet filters (category, collection, size, color, price) and sorting
-- `/products/[slug]`: Rich editorial product view with size selector, image zoom, size guide, reviews
-- `/collections`: Curated capsules overview
-- `/collections/[slug]`: Specific collection pieces
-- `/cart`: Cart overview with promo codes and live checkout drawer
-- `/checkout`: Multi-step checkout with Razorpay payment flow
-- `/wishlist`: Persistent customer / guest wishlist
-- `/search`: Instant debounced search with suggestions
-- `/about`: Brand manifesto and editorial background
-- `/contact`: Customer care and message dispatch
-- `/account`: User dashboard with order history
-- `/account/profile`: Shipping address and personal detail manager
-- `/account/orders/[id]`: Order tracking with animated milestone progress
-- `/login`, `/register`, `/forgot-password`, `/reset-password`, `/verify-email`
-- `/privacy`, `/terms`, `/shipping`, `/returns`, `/size-guide`
-- `/not-found` (Custom 404), `/error` (Custom 500)
-
-### Full Control Admin Panel (`/admin`)
-- `/admin`: Executive overview with KPI cards, revenue charts, and quick actions
-- `/admin/products`: Product table with visibility toggles, direct edit, and deletions
-- `/admin/products/new`: Add new catalog piece with 6-size auto variant generation
-- `/admin/products/[id]`: Edit existing piece title, pricing, tags, and stock
-- `/admin/inventory`: Multi-variant stock balances with live inline adjustments
-- `/admin/orders`: Customer orders list with status filters (Placed, Packed, Shipped, Delivered)
-- `/admin/orders/[id]`: Order detail with item line breakdown, shipping address, and tracking update
-- `/admin/categories`: Create, organize, and delete catalog categories
-- `/admin/coupons`: Coupon rules engine (Percentage / Fixed, min order, expiry, usage caps)
-- `/admin/reviews`: Customer reviews moderation queue with Approve / Hide controls
-- `/admin/customers`: Customer directory with lifetime value (LTV) and total orders
-- `/admin/analytics`: Daily sales breakdowns, average basket metrics, top performers
-- `/admin/settings`: Brand metadata, free shipping thresholds, and integration health
-- `/admin/audit-logs`: Immutable security audit log of every administrative action
+1. Switch `prisma/schema.prisma` datasource to PostgreSQL:
+   ```prisma
+   datasource db {
+     provider  = "postgresql"
+     url       = env("DATABASE_URL")
+     directUrl = env("DIRECT_URL")
+   }
+   ```
+2. Add your live environment variables in Vercel (generate secrets with `npm run deploy:preflight`):
+   - `DATABASE_URL` (with `?sslmode=require`) & `DIRECT_URL`
+   - `AUTH_SECRET`, `CRON_SECRET`, `NEXT_PUBLIC_SITE_URL`
+   - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
+   - `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `NEXT_PUBLIC_RAZORPAY_KEY_ID`
+   - `RESEND_API_KEY`, `EMAIL_FROM`
+   - `DELIVERY_PROVIDER=manual`
+   - `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` *(recommended)*
+3. Run migrations & deploy:
+   ```bash
+   npx prisma migrate deploy
+   npm run build
+   ```
 
 ---
 
-## 6. Architecture & Security Checklist
+## ✦ Documentation Index
 
-1. **Server-Side Recalculation:** Client prices, discounts, and subtotals are never trusted. All totals are recomputed on the backend during order placement.
-2. **Stock Verification in DB Transactions:** Stock balance checks and deductions occur inside atomic Prisma `$transaction` blocks to prevent overselling.
-3. **Payment Idempotency:** Order creation verifies payment gateway signatures using HMAC-SHA256 and caches processed signatures to guarantee that replay requests do not create duplicate orders.
-4. **Role-Based Server Guards:** Admin routes (`/admin/*`) and API endpoints (`/api/admin/*`) are protected at the server runtime via `requireAdmin()`.
-5. **Auditing:** Every administrative mutation (product creation, stock alteration, coupon deletion, review approval) logs to the `AuditLog` table with timestamp, admin email, and mutation payload.
-
----
-
-## 7. Production Deployment (Vercel & Neon / Supabase)
-
-### Database: PostgreSQL
-1. Switch `prisma/schema.prisma` datasource provider from `"sqlite"` to `"postgresql"` (or use `prisma/schema.postgresql.prisma`).
-2. Set `DATABASE_URL` in your Vercel project settings to your Neon or Supabase connection string.
-3. Run migrations:
-```bash
-npx prisma db push
-npm run seed
-```
-
-### Environment Variables
-Configure the following in your production environment:
-- `DATABASE_URL`: PostgreSQL connection URL
-- `AUTH_SECRET`: Random 32+ character string (`openssl rand -base64 32`)
-- `RAZORPAY_KEY_ID`: Razorpay public key (`rzp_live_...`)
-- `RAZORPAY_KEY_SECRET`: Razorpay secret key
-- `RESEND_API_KEY`: Resend API key (`re_...`)
-- `NEXT_PUBLIC_SITE_URL`: `https://sidzil.com`
+| Guide | Purpose |
+| :--- | :--- |
+| [`ARCHITECTURE.md`](./ARCHITECTURE.md) | System boundaries & data flow |
+| [`DATABASE.md`](./DATABASE.md) | Schema, relations & migration guide |
+| [`DEPLOYMENT.md`](./DEPLOYMENT.md) | Step-by-step hosting & env checklist |
+| [`ADMIN_FEATURES.md`](./ADMIN_FEATURES.md) | Admin console capabilities |
+| [`SECURITY.md`](./SECURITY.md) | Security controls & hardening |
+| [`TESTING.md`](./TESTING.md) | Unit & security test suites |
 
 ---
 
-## 8. Automated Testing
+<div align="center">
 
-Run the automated test suite verifying cart calculations, coupon logic, shipping thresholds, and order idempotency:
-```bash
-npm test
-```
+**Crafted for CEW** — *Wear Your Story.*
+
+</div>

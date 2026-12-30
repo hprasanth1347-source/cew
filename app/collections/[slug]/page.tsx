@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import ProductCard from "@/components/ProductCard";
@@ -39,7 +40,7 @@ export default async function CollectionDetailPage({ params }: Props) {
   }
 
   return (
-    <div className="pt-24 pb-20 bg-[#FFF9F1] min-h-screen">
+    <div className="pt-24 pb-20 bg-[#FAF9F6] min-h-screen">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <Link
           href="/collections"
@@ -50,15 +51,18 @@ export default async function CollectionDetailPage({ params }: Props) {
 
         {/* Editorial Header */}
         <div className="relative aspect-[21/9] overflow-hidden mb-12 border border-[#D3C4AC] bg-[#E8DFD1]">
-          <img
+          <Image
             src={
               collection.image ||
               "https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=1600&q=85"
             }
             alt={collection.name}
-            className="w-full h-full object-cover object-center"
+            fill
+            priority
+            sizes="(max-width: 1280px) 100vw, 1280px"
+            className="object-cover object-center"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#2B1B14]/90 via-[#35221A]/50 to-transparent flex flex-col justify-end p-6 sm:p-12 text-[#FFF9F1]">
+          <div className="absolute inset-0 bg-gradient-to-t from-[#2B1B14]/90 via-[#35221A]/50 to-transparent flex flex-col justify-end p-6 sm:p-12 text-[#FAF9F6]">
             <span className="text-xs font-mono tracking-widest text-[#E7D6C1] uppercase mb-1">
               EXCLUSIVE CAPSULE DROP
             </span>

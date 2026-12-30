@@ -2,10 +2,11 @@
 
 import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useSearchParams } from "next/navigation";
-import { Search, ShoppingBag, Eye } from "lucide-react";
-import { useCart } from "@/context/CartContext";
+import { Search } from "lucide-react";
 import QuickViewModal from "@/components/QuickViewModal";
+import { ProductCardData } from "@/components/BestSellers";
 
 function SearchContent() {
   const searchParams = useSearchParams();
@@ -13,11 +14,9 @@ function SearchContent() {
 
   const [query, setQuery] = useState(initialQuery);
   const [debouncedQuery, setDebouncedQuery] = useState(initialQuery);
-  const [products, setProducts] = useState<any[]>([]);
+  const [products, setProducts] = useState<ProductCardData[]>([]);
   const [loading, setLoading] = useState(false);
-  const [selectedQuickView, setSelectedQuickView] = useState<any | null>(null);
-
-  const { addToCart } = useCart();
+  const [selectedQuickView, setSelectedQuickView] = useState<ProductCardData | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -50,7 +49,7 @@ function SearchContent() {
   }, [debouncedQuery]);
 
   return (
-    <div className="pt-28 pb-20 bg-[#FFF9F1] min-h-screen">
+    <div className="pt-28 pb-20 bg-[#FAF9F6] min-h-screen">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Search Input Bar */}
         <div className="max-w-2xl mx-auto mb-12 text-center">
@@ -91,7 +90,7 @@ function SearchContent() {
             </p>
             <Link
               href="/shop"
-              className="px-6 py-2.5 bg-[#4B2F23] text-[#FFF9F1] rounded-full text-xs font-bold uppercase tracking-wider"
+              className="px-6 py-2.5 bg-[#4B2F23] text-[#FAF9F6] rounded-full text-xs font-bold uppercase tracking-wider"
             >
               Browse All Products
             </Link>
@@ -112,16 +111,19 @@ function SearchContent() {
                   <div key={p.id} className="group flex flex-col justify-between rounded-xl overflow-hidden">
                     <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-[#F1E5D5] p-3 shadow-sm group-hover:shadow-md transition">
                       <Link href={`/products/${p.slug}`} className="block w-full h-full relative overflow-hidden rounded-lg">
-                        <img
+                        <Image
                           src={primaryImg}
                           alt={p.name}
-                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          fill
+                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                          unoptimized={primaryImg.startsWith("data:") || primaryImg.startsWith("blob:")}
+                          className="object-cover transition-transform duration-500 group-hover:scale-105"
                         />
                       </Link>
 
                       <button
                         onClick={() => setSelectedQuickView(p)}
-                        className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 bg-[#35221A]/80 hover:bg-[#35221A] text-[#FFF9F1] text-xs font-semibold px-4 py-1.5 rounded-full opacity-0 group-hover:opacity-100 transition shadow"
+                        className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 bg-[#35221A]/80 hover:bg-[#35221A] text-[#FAF9F6] text-xs font-semibold px-4 py-1.5 rounded-full opacity-0 group-hover:opacity-100 transition shadow"
                       >
                         Quick View
                       </button>
@@ -140,7 +142,7 @@ function SearchContent() {
 
                       <Link
                         href={`/products/${p.slug}`}
-                        className="w-full py-2.5 bg-[#4B2F23] hover:bg-[#35221A] text-[#FFF9F1] text-xs font-bold tracking-widest uppercase rounded-full transition text-center"
+                        className="w-full py-2.5 bg-[#4B2F23] hover:bg-[#35221A] text-[#FAF9F6] text-xs font-bold tracking-widest uppercase rounded-full transition text-center"
                       >
                         VIEW STORY →
                       </Link>
@@ -167,7 +169,7 @@ export default function SearchPage() {
   return (
     <Suspense
       fallback={
-        <div className="pt-32 pb-20 bg-[#FFF9F1] min-h-screen text-center text-[#B89F87]">
+        <div className="pt-32 pb-20 bg-[#FAF9F6] min-h-screen text-center text-[#B89F87]">
           Loading search catalog...
         </div>
       }

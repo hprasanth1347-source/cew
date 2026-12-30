@@ -1,5 +1,4 @@
 import React from "react";
-import SizeGuideModal from "@/components/SizeGuideModal";
 
 export default function StandaloneSizeGuidePage() {
   const chart = [
@@ -12,7 +11,7 @@ export default function StandaloneSizeGuidePage() {
   ];
 
   return (
-    <div className="pt-28 pb-20 bg-[#FFF9F1] min-h-screen">
+    <div className="pt-28 pb-20 bg-[#FAF9F6] min-h-screen">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="py-8 border-b border-[#E7D6C1] mb-8 text-center max-w-2xl mx-auto">
           <span className="text-xs font-bold tracking-[0.25em] text-[#6B4633] uppercase">
@@ -44,7 +43,7 @@ export default function StandaloneSizeGuidePage() {
               </thead>
               <tbody className="divide-y divide-[#E7D6C1]">
                 {chart.map((row) => (
-                  <tr key={row.size} className="hover:bg-[#FFF9F1]">
+                  <tr key={row.size} className="hover:bg-[#FAF9F6]">
                     <td className="py-3 px-3 font-bold text-[#4B2F23]">{row.size}</td>
                     <td className="py-3 px-3">{row.chest}</td>
                     <td className="py-3 px-3">{row.length}</td>

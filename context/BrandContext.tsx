@@ -48,28 +48,32 @@ export interface BrandSettingsData {
   storyContent: string | null;
   philosophyContent: string | null;
   founderContent: string | null;
+  maintenanceMode?: boolean;
+  supportEmail?: string;
+  supportPhone?: string;
   updatedAt?: string;
 }
 
 const DEFAULT_SETTINGS: BrandSettingsData = {
   id: "default",
-  brandName: "SIDZIL",
+  brandName: "CEW",
   tagline: "WEAR YOUR STORY",
-  logo: null,
-  logoDark: null,
-  logoLight: null,
-  mobileLogo: null,
-  favicon: "/favicon.ico",
-  footerLogo: null,
+  logo: "/cew-logo.jpg",
+  logoDark: "/cew-logo.jpg",
+  logoLight: "/cew-logo.jpg",
+  mobileLogo: "/cew-logo.jpg",
+  favicon: "/cew-logo.jpg",
+  footerLogo: "/cew-logo.jpg",
   logoWidth: 140,
   headerLogoHeight: 32,
   mobileLogoHeight: 26,
   aboutTitle: "WEAR YOUR STORY",
   aboutIntro:
-    "SIDZIL creates contemporary clothing designed for people who want their everyday style to feel personal.",
+    "CEW creates contemporary clothing designed for people who want their everyday style to feel personal.",
   storyContent: null,
   philosophyContent: null,
   founderContent: null,
+  maintenanceMode: false,
 };
 
 interface BrandContextType {

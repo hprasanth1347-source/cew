@@ -1,4 +1,7 @@
+import { cache } from "react";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { imageStorage } from "@/lib/storage/image-storage-service";
 
 export interface ProductFilterParams {
   category?: string;
@@ -13,6 +16,36 @@ export interface ProductFilterParams {
   color?: string;
   page?: number;
   limit?: number;
+}
+
+interface RawProductImage {
+  id: string;
+  imageUrl?: string | null;
+  url: string;
+  storageKey?: string | null;
+  publicId?: string | null;
+  altText?: string | null;
+  alt?: string | null;
+  isPrimary?: boolean;
+  sortOrder?: number;
+  position?: number;
+}
+
+function formatProductImage(img: RawProductImage, productName: string, fallbackIdx: number) {
+  const rawUrl = img.imageUrl || img.url;
+  const storageKey = img.storageKey || rawUrl;
+  const publicId = img.publicId || undefined;
+
+  return {
+    id: img.id,
+    url: rawUrl,
+    thumbnailUrl: imageStorage.generateThumbnailUrl(storageKey, publicId, 300),
+    mediumUrl: imageStorage.generateOptimizedUrl(storageKey, publicId, { width: 1000 }),
+    largeUrl: imageStorage.generateOptimizedUrl(storageKey, publicId, { width: 1600 }),
+    alt: img.altText || img.alt || productName,
+    isPrimary: img.isPrimary ?? fallbackIdx === 0,
+    order: img.sortOrder ?? img.position ?? fallbackIdx,
+  };
 }
 
 export async function getProducts(params: ProductFilterParams = {}) {
@@ -31,8 +64,9 @@ export async function getProducts(params: ProductFilterParams = {}) {
     limit = 20,
   } = params;
 
-  const where: any = {
+  const where: Prisma.ProductWhereInput = {
     isActive: true,
+    deletedAt: null,
   };
 
   if (category) {
@@ -75,7 +109,7 @@ export async function getProducts(params: ProductFilterParams = {}) {
     };
   }
 
-  let orderBy: any = { createdAt: "desc" };
+  let orderBy: Prisma.ProductOrderByWithRelationInput = { createdAt: "desc" };
   if (sort === "price_asc") orderBy = { price: "asc" };
   if (sort === "price_desc") orderBy = { price: "desc" };
   if (sort === "popular") orderBy = { reviews: { _count: "desc" } };
@@ -89,11 +123,37 @@ export async function getProducts(params: ProductFilterParams = {}) {
       orderBy,
       skip,
       take: limit,
-      include: {
-        category: true,
-        collection: true,
-        images: { orderBy: { position: "asc" } },
-        variants: true,
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        price: true,
+        compareAtPrice: true,
+        brand: true,
+        status: true,
+        featured: true,
+        isNew: true,
+        createdAt: true,
+        category: { select: { id: true, name: true, slug: true } },
+        collection: { select: { id: true, name: true, slug: true } },
+        images: {
+          select: {
+            id: true,
+            imageUrl: true,
+            storageKey: true,
+            publicId: true,
+            altText: true,
+            isPrimary: true,
+            sortOrder: true,
+            url: true,
+            alt: true,
+            position: true,
+          },
+          orderBy: { sortOrder: "asc" },
+        },
+        variants: {
+          select: { id: true, size: true, color: true, stock: true, price: true },
+        },
         reviews: { select: { rating: true } },
       },
     }),
@@ -103,7 +163,7 @@ export async function getProducts(params: ProductFilterParams = {}) {
     const avgRating =
       p.reviews.length > 0
         ? p.reviews.reduce((acc, r) => acc + r.rating, 0) / p.reviews.length
-        : 5;
+        : 0;
 
     const colors = Array.from(new Set(p.variants.map((v) => v.color).filter(Boolean)));
     const sizes = Array.from(new Set(p.variants.map((v) => v.size).filter(Boolean)));
@@ -112,12 +172,7 @@ export async function getProducts(params: ProductFilterParams = {}) {
     return {
       ...p,
       comparePrice: p.compareAtPrice,
-      images: p.images.map((img, idx) => ({
-        id: img.id,
-        url: img.url,
-        alt: img.alt || p.name,
-        order: img.position ?? idx,
-      })),
+      images: p.images.map((img, idx) => formatProductImage(img, p.name, idx)),
       colors,
       sizes,
       stock: totalStock,
@@ -138,13 +193,13 @@ export async function getProducts(params: ProductFilterParams = {}) {
   };
 }
 
-export async function getProductBySlug(slug: string) {
+export const getProductBySlug = cache(async (slug: string) => {
   const product = await prisma.product.findUnique({
     where: { slug },
     include: {
       category: true,
       collection: true,
-      images: { orderBy: { position: "asc" } },
+      images: { orderBy: { sortOrder: "asc" } },
       variants: { orderBy: { price: "asc" } },
       reviews: {
         where: { isApproved: true },
@@ -153,12 +208,12 @@ export async function getProductBySlug(slug: string) {
     },
   });
 
-  if (!product) return null;
+  if (!product || product.deletedAt) return null;
 
   const avgRating =
     product.reviews.length > 0
       ? product.reviews.reduce((acc, r) => acc + r.rating, 0) / product.reviews.length
-      : 5;
+      : 0;
 
   const colors = Array.from(new Set(product.variants.map((v) => v.color).filter(Boolean)));
   const sizes = Array.from(new Set(product.variants.map((v) => v.size).filter(Boolean)));
@@ -167,12 +222,7 @@ export async function getProductBySlug(slug: string) {
   return {
     ...product,
     comparePrice: product.compareAtPrice,
-    images: product.images.map((img, idx) => ({
-      id: img.id,
-      url: img.url,
-      alt: img.alt || product.name,
-      order: img.position ?? idx,
-    })),
+    images: product.images.map((img, idx) => formatProductImage(img, product.name, idx)),
     colors,
     sizes,
     stock: totalStock,
@@ -180,4 +230,5 @@ export async function getProductBySlug(slug: string) {
     avgRating: Number(avgRating.toFixed(1)),
     reviewCount: product.reviews.length,
   };
-}
+});
+

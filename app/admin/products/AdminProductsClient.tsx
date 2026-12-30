@@ -2,15 +2,34 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Search, Eye, Trash2, CheckCircle2, XCircle, Pencil, Plus } from "lucide-react";
+import Image from "next/image";
+import { Search, Eye, Trash2, Pencil, Plus } from "lucide-react";
 import { useToast } from "@/context/ToastContext";
+
+export interface AdminProductRow {
+  id: string;
+  name: string;
+  slug: string;
+  sku: string;
+  price: number;
+  categoryId: string | null;
+  isActive: boolean;
+  category?: { name: string } | null;
+  images: Array<{ url: string }>;
+  variants: Array<{ stock: number }>;
+}
+
+export interface AdminCategoryOption {
+  id: string;
+  name: string;
+}
 
 export default function AdminProductsClient({
   initialProducts,
   categories,
 }: {
-  initialProducts: any[];
-  categories: any[];
+  initialProducts: AdminProductRow[];
+  categories: AdminCategoryOption[];
 }) {
   const [products, setProducts] = useState(initialProducts);
   const [search, setSearch] = useState("");
@@ -64,7 +83,7 @@ export default function AdminProductsClient({
   };
 
   return (
-    <div className="bg-[#FFF9F1] rounded-2xl border border-[#E7D6C1] p-6 shadow-sm space-y-6">
+    <div className="bg-[#FAF9F6] rounded-2xl border border-[#E7D6C1] p-6 shadow-sm space-y-6">
       {/* Search & Filter Bar */}
       <div className="flex flex-col sm:flex-row gap-4 justify-between items-center">
         <div className="relative w-full sm:w-80">
@@ -94,7 +113,7 @@ export default function AdminProductsClient({
 
           <Link
             href="/admin/products/new"
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-[#4B2F23] hover:bg-[#35221A] text-[#FFF9F1] rounded-lg text-xs font-bold uppercase tracking-wider transition shadow whitespace-nowrap"
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-[#4B2F23] hover:bg-[#35221A] text-[#FAF9F6] rounded-lg text-xs font-bold uppercase tracking-wider transition shadow whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add Product</span>
@@ -118,17 +137,31 @@ export default function AdminProductsClient({
           </thead>
           <tbody className="divide-y divide-[#E7D6C1]">
             {filtered.map((p) => {
-              const totalStock = p.variants.reduce((acc: number, v: any) => acc + v.stock, 0);
+              const totalStock = p.variants.reduce((acc: number, v) => acc + v.stock, 0);
 
               return (
                 <tr key={p.id} className="hover:bg-[#F7F0E6]">
                   <td className="py-3 px-3">
                     <div className="flex items-center gap-3">
-                      <img
-                        src={p.images[0]?.url || ""}
-                        alt={p.name}
-                        className="w-10 h-12 object-cover rounded bg-[#E7D6C1]"
-                      />
+                      <div className="relative w-10 h-12 rounded bg-[#E7D6C1] overflow-hidden shrink-0">
+                        {p.images[0]?.url ? (
+                          <Image
+                            src={p.images[0].url}
+                            alt={p.name}
+                            fill
+                            sizes="40px"
+                            unoptimized={
+                              p.images[0].url.startsWith("data:") ||
+                              p.images[0].url.startsWith("blob:")
+                            }
+                            className="object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-[8px] font-bold text-[#6B4633]">
+                            SIDZIL
+                          </div>
+                        )}
+                      </div>
                       <div>
                         <strong className="text-[#35221A] block">{p.name}</strong>
                         <span className="text-[10px] text-[#6B4633]">

@@ -1,0 +1,404 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "SIDZIL E-Commerce Platform Architecture",
+    "subtitle": "High-End Apparel Architecture, Security & Production Infrastructure",
+    "output": ".archify/architecture-sidzil-full-platform-20261007-124800/sidzil-full-platform.html",
+    "quality_profile": "showcase",
+    "visual_preset": "editorial"
+  },
+  "components": [
+    {
+      "id": "admin_users",
+      "type": "external",
+      "label": "Store Operations",
+      "sublabel": "Admins & Staff",
+      "pos": [60, 100],
+      "size": [160, 66],
+      "icon": "briefcase"
+    },
+    {
+      "id": "users",
+      "type": "external",
+      "label": "Storefront Visitors",
+      "sublabel": "Web / Mobile Shoppers",
+      "pos": [60, 260],
+      "size": [160, 66],
+      "icon": "person"
+    },
+    {
+      "id": "cdn_edge",
+      "type": "cloud",
+      "label": "Edge CDN / WAF",
+      "sublabel": "Static Assets & WAF",
+      "pos": [300, 100],
+      "size": [175, 66],
+      "icon": "cloud"
+    },
+    {
+      "id": "edge_middleware",
+      "type": "security",
+      "label": "Edge Middleware",
+      "sublabel": "CSRF, CSP & Rate Limits",
+      "pos": [300, 260],
+      "size": [175, 66],
+      "icon": "security"
+    },
+    {
+      "id": "admin_portal",
+      "type": "frontend",
+      "label": "Operations Portals",
+      "sublabel": "Admin Portal (RBAC)",
+      "pos": [640, 100],
+      "size": [175, 66],
+      "icon": "frontend"
+    },
+    {
+      "id": "storefront",
+      "type": "frontend",
+      "label": "Next.js Storefront",
+      "sublabel": "App Router / SSR",
+      "pos": [640, 260],
+      "size": [175, 66],
+      "icon": "frontend"
+    },
+    {
+      "id": "core_api",
+      "type": "backend",
+      "label": "Core Commerce Engine",
+      "sublabel": "Orders, Catalog & Cart",
+      "pos": [640, 430],
+      "size": [175, 66],
+      "icon": "backend"
+    },
+    {
+      "id": "media_service",
+      "type": "cloud",
+      "label": "Media Storage",
+      "sublabel": "Cloudinary / Multi-CDN",
+      "pos": [640, 600],
+      "size": [175, 66],
+      "icon": "cloud"
+    },
+    {
+      "id": "cache_redis",
+      "type": "database",
+      "label": "Redis Cache",
+      "sublabel": "Rate Limits & Session State",
+      "pos": [930, 100],
+      "size": [180, 66],
+      "icon": "database"
+    },
+    {
+      "id": "db_primary",
+      "type": "database",
+      "label": "PostgreSQL Database",
+      "sublabel": "Prisma ORM & Transactions",
+      "pos": [930, 430],
+      "size": [180, 66],
+      "icon": "database"
+    },
+    {
+      "id": "delivery_service",
+      "type": "backend",
+      "label": "Delivery Service",
+      "sublabel": "Multi-Carrier Tracking",
+      "pos": [930, 600],
+      "size": [175, 66],
+      "icon": "backend"
+    },
+    {
+      "id": "auth_service",
+      "type": "security",
+      "label": "Auth & Session Engine",
+      "sublabel": "JWT, TOTP MFA, Argon2id",
+      "pos": [1210, 100],
+      "size": [180, 66],
+      "icon": "security"
+    },
+    {
+      "id": "payment_engine",
+      "type": "security",
+      "label": "Payment Engine",
+      "sublabel": "Razorpay HMAC & Webhooks",
+      "pos": [1210, 430],
+      "size": [180, 66],
+      "icon": "security"
+    },
+    {
+      "id": "ext_razorpay",
+      "type": "external",
+      "label": "Razorpay Gateway",
+      "sublabel": "Payment API & Webhooks",
+      "pos": [1525, 430],
+      "size": [175, 66],
+      "icon": "external"
+    },
+    {
+      "id": "notify_service",
+      "type": "external",
+      "label": "Notification Service",
+      "sublabel": "Email / SMS (External)",
+      "pos": [1525, 600],
+      "size": [175, 66],
+      "icon": "external"
+    },
+    {
+      "id": "ext_delivery",
+      "type": "external",
+      "label": "Logistics Partners",
+      "sublabel": "Delhivery / Shiprocket",
+      "pos": [1525, 770],
+      "size": [175, 66],
+      "icon": "external"
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "SIDZIL Application Cloud Environment",
+      "wraps": [
+        "cdn_edge",
+        "edge_middleware",
+        "admin_portal",
+        "storefront",
+        "core_api",
+        "media_service",
+        "cache_redis",
+        "db_primary",
+        "delivery_service",
+        "auth_service",
+        "payment_engine"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "Secure Financial & Persistence Tier",
+      "wraps": [
+        "cache_redis",
+        "db_primary",
+        "auth_service",
+        "payment_engine"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "users-to-cdn",
+      "from": "users",
+      "to": "cdn_edge",
+      "label": "HTTPS :443",
+      "variant": "emphasis"
+    },
+    {
+      "id": "admin-to-cdn",
+      "from": "admin_users",
+      "to": "cdn_edge",
+      "label": "HTTPS :443",
+      "variant": "emphasis"
+    },
+    {
+      "id": "cdn-to-edge",
+      "from": "cdn_edge",
+      "to": "edge_middleware",
+      "label": "WAF-Filtered",
+      "variant": "emphasis"
+    },
+    {
+      "id": "edge-to-storefront",
+      "from": "edge_middleware",
+      "to": "storefront",
+      "label": "Public Browsing"
+    },
+    {
+      "id": "edge-to-admin",
+      "from": "edge_middleware",
+      "to": "admin_portal",
+      "label": "Gated Routing"
+    },
+    {
+      "id": "edge-to-redis",
+      "from": "edge_middleware",
+      "to": "cache_redis",
+      "label": "Rate-Limit Counters",
+      "variant": "security"
+    },
+    {
+      "id": "storefront-to-auth",
+      "from": "storefront",
+      "to": "auth_service",
+      "label": "Customer Sign-in",
+      "variant": "security"
+    },
+    {
+      "id": "storefront-to-core",
+      "from": "storefront",
+      "to": "core_api",
+      "label": "Server Actions",
+      "labelDy": 24
+    },
+    {
+      "id": "admin-to-auth",
+      "from": "admin_portal",
+      "to": "auth_service",
+      "label": "MFA Challenge",
+      "variant": "security"
+    },
+    {
+      "id": "admin-to-core",
+      "from": "admin_portal",
+      "to": "core_api",
+      "label": "Admin APIs"
+    },
+    {
+      "id": "core-to-auth",
+      "from": "core_api",
+      "to": "auth_service",
+      "label": "Verify Session",
+      "variant": "security"
+    },
+    {
+      "id": "core-to-payments",
+      "from": "core_api",
+      "to": "payment_engine",
+      "label": "Create Order"
+    },
+    {
+      "id": "core-to-delivery",
+      "from": "core_api",
+      "to": "delivery_service",
+      "label": "Dispatch"
+    },
+    {
+      "id": "core-to-db",
+      "from": "core_api",
+      "to": "db_primary",
+      "label": "Prisma Transactions",
+      "variant": "emphasis"
+    },
+    {
+      "id": "core-to-media",
+      "from": "core_api",
+      "to": "media_service",
+      "label": "Asset Uploads",
+      "variant": "dashed"
+    },
+    {
+      "id": "core-to-notify",
+      "from": "core_api",
+      "to": "notify_service",
+      "label": "Order & Shipping Alerts",
+      "variant": "dashed"
+    },
+    {
+      "id": "auth-to-redis",
+      "from": "auth_service",
+      "to": "cache_redis",
+      "label": "Session State"
+    },
+    {
+      "id": "auth-to-db",
+      "from": "auth_service",
+      "to": "db_primary",
+      "label": "Credentials & MFA Secrets",
+      "variant": "security"
+    },
+    {
+      "id": "payments-to-razorpay",
+      "from": "payment_engine",
+      "to": "ext_razorpay",
+      "label": "Create Payment Order",
+      "variant": "security",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "razorpay-to-edge",
+      "from": "ext_razorpay",
+      "to": "edge_middleware",
+      "label": "Signed Webhook",
+      "variant": "security",
+      "fromSide": "top",
+      "toSide": "top"
+    },
+    {
+      "id": "edge-to-payments",
+      "from": "edge_middleware",
+      "to": "payment_engine",
+      "label": "HMAC-Verified Route",
+      "variant": "security"
+    },
+    {
+      "id": "payments-to-db",
+      "from": "payment_engine",
+      "to": "db_primary",
+      "label": "Record Payment",
+      "variant": "security"
+    },
+    {
+      "id": "delivery-to-carrier",
+      "from": "delivery_service",
+      "to": "ext_delivery",
+      "label": "Create Shipment"
+    },
+    {
+      "id": "carrier-to-edge",
+      "from": "ext_delivery",
+      "to": "edge_middleware",
+      "label": "Tracking Webhook",
+      "fromSide": "bottom",
+      "toSide": "bottom"
+    },
+    {
+      "id": "edge-to-delivery",
+      "from": "edge_middleware",
+      "to": "delivery_service",
+      "label": "Verified Route"
+    },
+    {
+      "id": "delivery-to-db",
+      "from": "delivery_service",
+      "to": "db_primary",
+      "label": "Tracking State"
+    },
+    {
+      "id": "media-to-cdn",
+      "from": "media_service",
+      "to": "cdn_edge",
+      "label": "CDN Edge Sync",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Storefront & Operations",
+      "items": [
+        "Next.js 14 App Router storefront (SSR / RSC) with customer accounts integrated (confirm)",
+        "Operations Portals gated by server-side RBAC and RFC 6238 TOTP MFA",
+        "WAF in front of edge middleware filters all incoming public and operator traffic"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Security & Financial Integrity",
+      "items": [
+        "Webhook ingress via edge: CSRF-exempt, HMAC-verified, idempotent by event id (confirm)",
+        "Rate limiting backed by Redis counters across login, OTP, checkout, and admin routes",
+        "Session model: JWT revocation via incremental tokenVersion validated against DB/Redis (confirm)",
+        "Auth credentials and MFA secrets persisted in PostgreSQL (Argon2id / bcrypt hashed)"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Persistence & Infrastructure",
+      "items": [
+        "PostgreSQL database via Prisma ORM with atomic conditional stock decrements",
+        "Redis cache for distributed rate limits, session invalidation, and deduplication",
+        "Multi-provider media storage (Cloudinary / CDN); zero image binaries in PostgreSQL",
+        "Not shown: monitoring/logging (OpenTelemetry/Winston), backups and replicas, secrets manager, refund & reconciliation cron jobs (confirm)"
+      ]
+    }
+  ]
+}

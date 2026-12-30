@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { calculateCartTotals, getCartOrCreate } from "@/server/cart";
+import { getStoreShippingConfig } from "@/server/shipping-config";
 import { errorResponse, successResponse } from "@/lib/api-response";
 
 const addItemSchema = z.object({
@@ -25,6 +26,8 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const guestId = searchParams.get("guestId") || undefined;
 
+    const shippingConfig = await getStoreShippingConfig();
+
     if (!user && !guestId) {
       return successResponse({
         items: [],
@@ -33,8 +36,8 @@ export async function GET(req: NextRequest) {
         shipping: 0,
         total: 0,
         itemCount: 0,
-        freeShippingThreshold: 1499,
-        freeShippingShortfall: 1499,
+        freeShippingThreshold: shippingConfig.freeShippingThreshold,
+        freeShippingShortfall: shippingConfig.freeShippingThreshold,
       });
     }
 
@@ -43,9 +46,9 @@ export async function GET(req: NextRequest) {
       return errorResponse("Cart unavailable", 400);
     }
 
-    const calculation = calculateCartTotals(cart.items as any);
+    const calculation = calculateCartTotals(cart.items, 0, shippingConfig);
     return successResponse({ cartId: cart.id, ...calculation });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Cart GET error:", err);
     return errorResponse("Failed to fetch cart", 500);
   }
@@ -72,7 +75,7 @@ export async function POST(req: NextRequest) {
       include: { product: true },
     });
 
-    if (!variant || !variant.product.isActive) {
+    if (!variant || !variant.product.isActive || variant.product.deletedAt || variant.price <= 0) {
       return errorResponse("Product or variant is no longer available", 404);
     }
 
@@ -104,11 +107,14 @@ export async function POST(req: NextRequest) {
     }
 
     // Return fresh recalculated cart
-    const updatedCart = await getCartOrCreate(user?.id, guestId);
-    const calculation = calculateCartTotals(updatedCart!.items as any);
+    const [updatedCart, shippingConfig] = await Promise.all([
+      getCartOrCreate(user?.id, guestId),
+      getStoreShippingConfig(),
+    ]);
+    const calculation = calculateCartTotals(updatedCart!.items, 0, shippingConfig);
 
     return successResponse({ cartId: cart.id, ...calculation });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Cart POST error:", err);
     return errorResponse("Failed to add item to cart", 500);
   }
@@ -150,11 +156,14 @@ export async function PATCH(req: NextRequest) {
       });
     }
 
-    const updatedCart = await getCartOrCreate(user?.id, guestId);
-    const calculation = calculateCartTotals(updatedCart!.items as any);
+    const [updatedCart, shippingConfig] = await Promise.all([
+      getCartOrCreate(user?.id, guestId),
+      getStoreShippingConfig(),
+    ]);
+    const calculation = calculateCartTotals(updatedCart!.items, 0, shippingConfig);
 
     return successResponse({ cartId: cart.id, ...calculation });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Cart PATCH error:", err);
     return errorResponse("Failed to update cart", 500);
   }
@@ -176,11 +185,14 @@ export async function DELETE(req: NextRequest) {
       where: { id: itemId, cartId: cart.id },
     });
 
-    const updatedCart = await getCartOrCreate(user?.id, guestId);
-    const calculation = calculateCartTotals(updatedCart!.items as any);
+    const [updatedCart, shippingConfig] = await Promise.all([
+      getCartOrCreate(user?.id, guestId),
+      getStoreShippingConfig(),
+    ]);
+    const calculation = calculateCartTotals(updatedCart!.items, 0, shippingConfig);
 
     return successResponse({ cartId: cart.id, ...calculation });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Cart DELETE error:", err);
     return errorResponse("Failed to remove item", 500);
   }

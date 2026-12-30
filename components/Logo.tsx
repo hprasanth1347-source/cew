@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useBrand } from "@/context/BrandContext";
 
 interface LogoProps {
@@ -15,7 +16,7 @@ interface LogoProps {
 }
 
 export function SidzilIcon({
-  className = "w-7 h-7 text-[#FFF9F1]",
+  className = "w-7 h-7 text-[#FAF9F6]",
   style,
 }: {
   className?: string;
@@ -55,15 +56,15 @@ export default function Logo({
   const [imageError, setImageError] = useState(false);
 
   // Dynamic colors based on light or dark background
-  const textColor = variant === "light" ? "text-[#FFF9F1]" : "text-[#35221A]";
+  const textColor = variant === "light" ? "text-[#FAF9F6]" : "text-[#35221A]";
   const taglineColor = variant === "light" ? "text-[#E7D6C1]" : "text-[#6B4633]";
 
   // Choose the optimal custom logo asset if uploaded in admin
   const customLogoUrl = isMobile && settings?.mobileLogo
     ? settings.mobileLogo
     : variant === "dark"
-    ? settings?.logoDark || settings?.logo
-    : settings?.logoLight || settings?.logo;
+      ? settings?.logoDark || settings?.logo
+      : settings?.logoLight || settings?.logo;
 
   const iconSizes = {
     sm: "w-6 h-6",
@@ -92,11 +93,16 @@ export default function Logo({
     >
       {/* If custom image uploaded and hasn't errored, render it; otherwise render the authentic SIDZIL SVG emblem and typography */}
       {customLogoUrl && !imageError ? (
-        <img
+        <Image
           src={customLogoUrl}
           alt={`${brandDisplayName} Logo`}
+          width={settings.logoWidth || 140}
+          height={isMobile ? settings.mobileLogoHeight || 26 : settings.headerLogoHeight || 32}
+          unoptimized
           onError={() => setImageError(true)}
           style={{
+            height: "auto",
+            width: "auto",
             maxHeight: isMobile ? `${settings.mobileLogoHeight || 26}px` : `${settings.headerLogoHeight || 32}px`,
             maxWidth: `${settings.logoWidth || 140}px`,
           }}

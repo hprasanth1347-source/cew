@@ -5,7 +5,7 @@ export default function Marquee() {
   const repeated = text.repeat(6);
 
   return (
-    <div className="bg-[#35221A] text-[#FFF9F1] py-4 border-y border-[#4B2F23] overflow-hidden select-none">
+    <div className="bg-[#35221A] text-[#FAF9F6] py-4 border-y border-[#4B2F23] overflow-hidden select-none">
       <div className="flex w-max animate-marquee hover:[animation-play-state:paused]">
         <span
           className="text-xs sm:text-sm font-bold tracking-[0.3em] uppercase whitespace-nowrap opacity-90 font-mono"

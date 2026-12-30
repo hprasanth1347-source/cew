@@ -11,7 +11,7 @@ export default function ErrorPage({
   reset: () => void;
 }) {
   return (
-    <div className="min-h-screen bg-[#FFF9F1] flex flex-col items-center justify-center px-4 text-center">
+    <div className="min-h-screen bg-[#FAF9F6] flex flex-col items-center justify-center px-4 text-center">
       <span className="text-xs font-mono tracking-[0.3em] text-[#6B4633] uppercase">
         SYSTEM NOTICE
       </span>
@@ -25,7 +25,7 @@ export default function ErrorPage({
       <div className="flex flex-wrap items-center justify-center gap-4">
         <button
           onClick={() => reset()}
-          className="inline-flex items-center gap-2 px-6 py-3 bg-[#4B2F23] hover:bg-[#35221A] text-[#FFF9F1] text-xs font-bold tracking-widest uppercase rounded-full transition shadow"
+          className="inline-flex items-center gap-2 px-6 py-3 bg-[#4B2F23] hover:bg-[#35221A] text-[#FAF9F6] text-xs font-bold tracking-widest uppercase rounded-full transition shadow"
         >
           <RefreshCw className="w-4 h-4" />
           <span>TRY AGAIN</span>

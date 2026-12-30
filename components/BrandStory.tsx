@@ -86,13 +86,13 @@ export default function BrandStory() {
   ];
 
   return (
-    <section className="py-24 bg-[#FFF9F1] border-b border-[#D3C4AC]/40">
-      <ScrollReveal animation="fade-up" duration={0.95} className="max-w-7xl mx-auto px-6 mb-12 flex items-end justify-between">
+    <section className="py-12 sm:py-24 bg-[#FAF9F6] border-b border-[#D3C4AC]/40">
+      <ScrollReveal animation="fade-up" duration={0.95} className="max-w-7xl mx-auto px-4 sm:px-6 mb-8 sm:mb-12 flex items-end justify-between">
         <div>
-          <p className="text-[10px] tracking-[0.3em] text-[#6B4633] uppercase font-mono mb-2">
+          <p className="text-[10px] tracking-[0.3em] text-[#6B4633] uppercase font-mono mb-1.5 sm:mb-2">
             Popular
           </p>
-          <h2 className="font-display text-4xl font-bold text-[#35221A]">
+          <h2 className="font-display text-2xl sm:text-4xl font-bold text-[#35221A]">
             Trending Now
           </h2>
         </div>

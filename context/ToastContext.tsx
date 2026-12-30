@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useCallback } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
 import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
 
 export type ToastType = "success" | "error" | "info";
@@ -45,36 +45,52 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={{ toast, showToast: toast, success, error, info }}>
       {children}
-      <div className="fixed bottom-20 right-5 sm:bottom-24 sm:right-8 z-50 flex flex-col gap-2 max-w-sm pointer-events-none">
+      <div className="fixed bottom-6 right-4 sm:bottom-8 sm:right-8 z-[9999] flex flex-col gap-2.5 max-w-md w-[calc(100vw-2rem)] sm:w-auto pointer-events-none">
         <AnimatePresence>
-          {toasts.map((t) => (
-            <motion.div
-              key={t.id}
-              initial={{ opacity: 0, y: 20, scale: 0.95 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.15 } }}
-              className={`pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 rounded-lg shadow-lg border text-sm font-medium ${
-                t.type === "success"
-                  ? "bg-[#35221A] text-[#FFF9F1] border-[#6B4633]"
-                  : t.type === "error"
-                  ? "bg-red-900 text-white border-red-700"
-                  : "bg-[#4B2F23] text-[#FFF9F1] border-[#6B4633]"
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                {t.type === "success" && <CheckCircle2 className="w-4 h-4 text-[#E7D6C1]" />}
-                {t.type === "error" && <AlertCircle className="w-4 h-4 text-red-300" />}
-                {t.type === "info" && <Info className="w-4 h-4 text-[#E7D6C1]" />}
-                <span>{t.message}</span>
-              </div>
-              <button
-                onClick={() => removeToast(t.id)}
-                className="opacity-70 hover:opacity-100 transition"
+          {toasts.map((t) => {
+            const isError = t.type === "error";
+            const isSuccess = t.type === "success";
+
+            return (
+              <motion.div
+                key={t.id}
+                initial={{ opacity: 0, y: 16, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.92, transition: { duration: 0.15 } }}
+                style={{
+                  backgroundColor: isError ? "#991B1B" : isSuccess ? "#1C130E" : "#2B1B14",
+                  color: isError ? "#FFFFFF" : "#FFF9F1",
+                  borderColor: isError ? "#EF4444" : isSuccess ? "#D4AF37" : "#8C7B70",
+                  borderWidth: "1.5px",
+                  borderStyle: "solid",
+                  boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.45), 0 8px 10px -6px rgba(0, 0, 0, 0.35)",
+                }}
+                className={`pointer-events-auto flex items-start justify-between gap-3 px-4 py-3.5 rounded-xl text-xs sm:text-sm font-medium ${
+                  isError ? "toast-msg-error" : isSuccess ? "toast-msg-success" : "toast-msg-info"
+                }`}
               >
-                <X className="w-4 h-4" />
-              </button>
-            </motion.div>
-          ))}
+                <div className="flex items-start gap-2.5 flex-1 min-w-0">
+                  {isSuccess && <CheckCircle2 className="w-5 h-5 text-[#D4AF37] shrink-0 mt-0.5" />}
+                  {isError && <AlertCircle className="w-5 h-5 text-red-200 shrink-0 mt-0.5" />}
+                  {!isSuccess && !isError && <Info className="w-5 h-5 text-[#E7D6C1] shrink-0 mt-0.5" />}
+                  <span
+                    className="leading-snug break-words"
+                    style={{ color: isError ? "#FFFFFF" : "#FFF9F1" }}
+                  >
+                    {t.message}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => removeToast(t.id)}
+                  aria-label="Dismiss message"
+                  className="opacity-80 hover:opacity-100 p-0.5 rounded transition shrink-0 mt-0.5 text-white"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </motion.div>
+            );
+          })}
         </AnimatePresence>
       </div>
     </ToastContext.Provider>

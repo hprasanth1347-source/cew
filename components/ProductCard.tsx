@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { Heart } from "lucide-react";
 import { useWishlist } from "@/context/WishlistContext";
 import { useToast } from "@/context/ToastContext";
@@ -42,33 +42,36 @@ export default function ProductCard({
   variants = [],
   priority = false,
 }: ProductCardProps) {
-  const router = useRouter();
   const { isInWishlist, toggleWishlist } = useWishlist();
   const { showToast } = useToast();
 
   const isWish = isInWishlist(id);
   const effectiveComparePrice = comparePrice ?? compareAtPrice ?? null;
+  const primaryColor = colors[0] || (variants[0]?.color ?? null);
+  const displayBadge = stock === 0 ? "SOLD OUT" : badge || (isNew ? "NEW" : featured ? "BESTSELLER" : null);
+  const discountPercent = effectiveComparePrice && effectiveComparePrice > price
+    ? Math.round(((effectiveComparePrice - price) / effectiveComparePrice) * 100)
+    : null;
 
   // Normalized image list (fallback to placeholder if empty)
   const productImages =
     images.length > 0
       ? images
       : [
-          {
-            url: "https://images.unsplash.com/photo-1556905055-8f358a7a47b2?auto=format&fit=crop&w=800&q=80",
-            alt: name,
-          },
-        ];
+        {
+          url: "https://images.unsplash.com/photo-1556905055-8f358a7a47b2?auto=format&fit=crop&w=800&q=80",
+          alt: name,
+        },
+      ];
 
   const [activeImageIndex, setActiveImageIndex] = useState(0);
-  const [isHovered, setIsHovered] = useState(false);
   const [loadedImages, setLoadedImages] = useState<Record<number, boolean>>({});
   const [failedImages, setFailedImages] = useState<Record<number, boolean>>({});
-  const [mouseOffset, setMouseOffset] = useState({ x: 0, y: 0 });
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const touchStartX = useRef<number | null>(null);
+  const touchStartY = useRef<number | null>(null);
 
   // Check prefers-reduced-motion
   useEffect(() => {
@@ -81,98 +84,51 @@ export default function ProductCard({
     }
   }, []);
 
-  // Performance: Preload hover image (image[1]) when primary image is mounted/visible
-  useEffect(() => {
-    if (productImages.length > 1 && productImages[1]?.url) {
-      const img = new Image();
-      img.src = productImages[1].url;
-    }
-  }, [productImages]);
-
-  // Derived color label
-  const primaryColor =
-    colors.length > 0
-      ? colors[0]
-      : variants.length > 0 && variants[0].color
-      ? variants[0].color
-      : null;
-
-  // Derived badge
-  const displayBadge =
-    badge ||
-    (stock !== undefined && stock <= 0
-      ? "SOLD OUT"
-      : isNew
-      ? "NEW"
-      : featured
-      ? "BESTSELLER"
-      : null);
-
-  // Discount percentage calculation
-  const discountPercent =
-    effectiveComparePrice && effectiveComparePrice > price
-      ? Math.round(((effectiveComparePrice - price) / effectiveComparePrice) * 100)
-      : null;
-
-  // Desktop Hover & Mouse Segmentation Preview System
-  // Divides the card horizontally into segments corresponding to each available image.
-  // Moving mouse smoothly across segments switches preview image with smooth crossfade.
-  // Also calculates subtle 5-10px parallax position movement.
-  const handleMouseMove = useCallback(
-    (e: React.MouseEvent<HTMLDivElement>) => {
-      if (prefersReducedMotion || !containerRef.current) return;
-
-      const rect = containerRef.current.getBoundingClientRect();
-      const relativeX = (e.clientX - rect.left) / rect.width;
-      const relativeY = (e.clientY - rect.top) / rect.height;
-
-      // Subtle parallax movement: max 8px
-      const offsetX = (relativeX - 0.5) * 12;
-      const offsetY = (relativeY - 0.5) * 12;
-      setMouseOffset({ x: offsetX, y: offsetY });
-
-      // Multi-image hover progression across horizontal segments
-      if (productImages.length > 1) {
-        const segmentCount = Math.min(productImages.length, 4);
-        const segmentIndex = Math.min(
-          Math.floor(relativeX * segmentCount),
-          segmentCount - 1
-        );
-        setActiveImageIndex(Math.max(0, segmentIndex));
-      } else {
-        setActiveImageIndex(0);
-      }
-    },
-    [productImages.length, prefersReducedMotion]
-  );
-
+  // Lazy hover image preloading: load image[1] ONLY when user hovers or interacts
   const handleMouseEnter = () => {
-    setIsHovered(true);
-    // If at least 2 images, switch to hover image immediately
     if (productImages.length > 1) {
       setActiveImageIndex(1);
     }
   };
 
   const handleMouseLeave = () => {
-    setIsHovered(false);
     setActiveImageIndex(0);
-    setMouseOffset({ x: 0, y: 0 });
   };
 
-  // Mobile Touch Swipe Handling
+  // Optimized segment switching without per-pixel React state updates
+  const handleMouseMove = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      if (productImages.length <= 1 || !containerRef.current) return;
+
+      const rect = containerRef.current.getBoundingClientRect();
+      const relativeX = (e.clientX - rect.left) / rect.width;
+      const segmentCount = Math.min(productImages.length, 3);
+      const segmentIndex = Math.min(
+        Math.floor(relativeX * segmentCount),
+        segmentCount - 1
+      );
+      const nextIndex = Math.max(0, segmentIndex);
+      setActiveImageIndex((curr) => (curr !== nextIndex ? nextIndex : curr));
+    },
+    [productImages.length]
+  );
+
+  // Mobile Touch Swipe Handling (prevents hijacking vertical page scroll)
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartX.current = e.touches[0].clientX;
+    touchStartY.current = e.touches[0].clientY;
   };
 
   const handleTouchEnd = (e: React.TouchEvent) => {
-    if (touchStartX.current === null || productImages.length <= 1) return;
+    if (touchStartX.current === null || touchStartY.current === null || productImages.length <= 1) return;
     const touchEndX = e.changedTouches[0].clientX;
-    const diff = touchStartX.current - touchEndX;
+    const touchEndY = e.changedTouches[0].clientY;
+    const diffX = touchStartX.current - touchEndX;
+    const diffY = touchStartY.current - touchEndY;
 
-    // Minimum swipe threshold
-    if (Math.abs(diff) > 35) {
-      if (diff > 0) {
+    // Minimum swipe threshold & require horizontal dominance to avoid vertical scroll conflict
+    if (Math.abs(diffX) > 40 && Math.abs(diffX) > Math.abs(diffY) * 1.5) {
+      if (diffX > 0) {
         // Swiped left -> next image
         setActiveImageIndex((prev) => (prev + 1) % productImages.length);
       } else {
@@ -183,6 +139,7 @@ export default function ProductCard({
       }
     }
     touchStartX.current = null;
+    touchStartY.current = null;
   };
 
   // Keyboard navigation: Space key previews next image
@@ -218,7 +175,7 @@ export default function ProductCard({
       className="group relative flex flex-col justify-between overflow-hidden bg-transparent select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6B4633] transition-all"
     >
       {/* 1. Large Editorial Product Image Area (Fixed 3:4 aspect ratio, zero layout shift) */}
-      <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#F7F0E6] rounded-none">
+      <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#F7F0E6] border border-[#E7D6C1]/60 group-hover:border-[#B89F87]/80 transition-colors duration-300 rounded-none">
         {/* Clickable Image Area navigating directly to /products/[slug] without popup modal */}
         <Link
           href={productUrl}
@@ -239,9 +196,8 @@ export default function ProductCard({
               return (
                 <div
                   key={idx}
-                  className={`absolute inset-0 flex items-center justify-center bg-[#EFE6D6] transition-opacity duration-500 ${
-                    isActive ? "opacity-100 z-10" : "opacity-0 pointer-events-none"
-                  }`}
+                  className={`absolute inset-0 flex items-center justify-center bg-[#EFE6D6] transition-opacity duration-500 ${isActive ? "opacity-100 z-10" : "opacity-0 pointer-events-none"
+                    }`}
                 >
                   <span className="font-mono text-[10px] text-[#8A7A68] tracking-widest uppercase">
                     SIDZIL ARCHIVE
@@ -250,31 +206,27 @@ export default function ProductCard({
               );
             }
 
-            // Subtle scale 1.02-1.04 on hover + mouse parallax offset (5-10px)
-            const transformStyle = prefersReducedMotion
-              ? undefined
-              : isHovered
-              ? `scale(1.03) translate3d(${mouseOffset.x}px, ${mouseOffset.y}px, 0)`
-              : "scale(1) translate3d(0, 0, 0)";
+            // Render only primary image by default, plus hover image if hovered or active
+            if (idx > 1 && !isActive) return null;
 
             return (
-              <img
+              <Image
                 key={img.url + idx}
                 src={img.url}
                 alt={img.alt || `${name} view ${idx + 1}`}
-                loading={priority && idx === 0 ? "eager" : "lazy"}
-                decoding="async"
+                fill
+                priority={priority && idx === 0}
+                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                unoptimized={img.url.startsWith("data:") || img.url.startsWith("blob:")}
                 onLoad={() => handleImageLoad(idx)}
                 onError={() => handleImageError(idx)}
                 style={{
-                  transform: transformStyle,
                   transition: prefersReducedMotion
-                    ? "opacity 400ms ease"
-                    : "opacity 500ms cubic-bezier(0.22, 1, 0.36, 1), transform 500ms cubic-bezier(0.22, 1, 0.36, 1)",
+                    ? "opacity 300ms ease"
+                    : "opacity 400ms cubic-bezier(0.22, 1, 0.36, 1), transform 500ms cubic-bezier(0.22, 1, 0.36, 1)",
                 }}
-                className={`absolute inset-0 w-full h-full object-cover object-center will-change-transform ${
-                  isActive ? "opacity-100 z-10" : "opacity-0 z-0 pointer-events-none"
-                }`}
+                className={`object-cover object-center will-change-transform group-hover:scale-[1.03] ${isActive ? "opacity-100 z-10" : "opacity-0 z-0 pointer-events-none"
+                  }`}
               />
             );
           })}
@@ -284,13 +236,12 @@ export default function ProductCard({
         <div className="absolute top-2.5 left-2.5 z-20 flex flex-col gap-1 pointer-events-none">
           {displayBadge && (
             <span
-              className={`text-[9px] font-mono tracking-widest uppercase px-2 py-0.5 shadow-sm ${
-                displayBadge === "SOLD OUT"
-                  ? "bg-[#35221A]/90 text-[#E7D6C1]"
+              className={`text-[9px] font-mono tracking-widest uppercase px-2 py-0.5 shadow-sm ${displayBadge === "SOLD OUT"
+                  ? "bg-[#251711]/90 text-[#E7D6C1]"
                   : displayBadge === "NEW"
-                  ? "bg-[#35221A] text-[#FFF9F1]"
-                  : "bg-[#6B4633] text-[#FFF9F1]"
-              }`}
+                    ? "bg-[#251711] text-[#FAF9F6]"
+                    : "bg-[#6B4633] text-[#FAF9F6]"
+                }`}
             >
               {displayBadge}
             </span>
@@ -308,10 +259,10 @@ export default function ProductCard({
               "success"
             );
           }}
-          className="absolute top-2.5 right-2.5 z-20 w-7 h-7 rounded-full bg-[#FFF9F1]/85 backdrop-blur-sm flex items-center justify-center text-[#35221A] hover:text-red-700 hover:scale-110 active:scale-95 transition-all shadow-sm"
+          className="absolute top-2.5 right-2.5 z-20 w-8 h-8 sm:w-7 sm:h-7 rounded-full bg-[#FAF9F6]/85 backdrop-blur-sm flex items-center justify-center text-[#35221A] hover:text-red-700 hover:scale-110 active:scale-95 transition-all shadow-sm"
           aria-label={isWish ? "Remove from wishlist" : "Add to wishlist"}
         >
-          <Heart className={`w-3.5 h-3.5 ${isWish ? "fill-red-700 text-red-700" : ""}`} />
+          <Heart className={`w-4 h-4 sm:w-3.5 sm:h-3.5 ${isWish ? "fill-red-700 text-red-700" : ""}`} />
         </button>
 
         {/* Multi-Image Hover Progression Dash Indicator (Desktop & Mobile) */}
@@ -320,11 +271,10 @@ export default function ProductCard({
             {productImages.map((_, i) => (
               <span
                 key={i}
-                className={`h-0.5 rounded-full transition-all duration-300 ${
-                  activeImageIndex === i
+                className={`h-0.5 rounded-full transition-all duration-300 ${activeImageIndex === i
                     ? "w-4 bg-[#35221A]"
                     : "w-1.5 bg-[#35221A]/30"
-                }`}
+                  }`}
               />
             ))}
           </div>
@@ -332,11 +282,11 @@ export default function ProductCard({
       </div>
 
       {/* 2. Minimal Editorial Product Details */}
-      <div className="pt-2.5 pb-1 flex flex-col items-start w-full">
+      <div className="pt-3 pb-1 flex flex-col items-start w-full">
         {/* Product Name */}
         <Link
           href={productUrl}
-          className="font-display text-xs sm:text-sm font-semibold text-[#2B1B14] hover:text-[#6B4633] transition-colors line-clamp-1 mb-0.5 tracking-normal"
+          className="font-display text-sm sm:text-[15px] font-semibold text-[#251711] hover:text-[#6B4633] transition-colors line-clamp-1 mb-0.5 tracking-[0.02em]"
         >
           {name}
         </Link>
@@ -346,13 +296,13 @@ export default function ProductCard({
           {primaryColor
             ? primaryColor
             : colors.length > 1
-            ? `${colors.length} Colors`
-            : categoryName || "Apparel"}
+              ? `${colors.length} Colors`
+              : categoryName || "Apparel"}
         </p>
 
         {/* Price & Discount */}
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-xs sm:text-sm font-mono font-bold text-[#35221A]">
+          <span className="text-xs sm:text-sm font-mono font-bold text-[#251711]">
             {variants.length > 1 ? `Starts at ` : ""}₹{price.toLocaleString("en-IN")}
           </span>
 

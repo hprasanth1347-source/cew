@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "SIDZIL Fashion Platform — Full Architecture",
+    "output": ".archify/architecture-sidzil-platform-20261007-102000/sidzil-platform.html",
+    "animation": "trace",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    { "id": "admin_users", "type": "external", "label": "Admin & Staff", "sublabel": "Management Portal", "pos": [40, 80], "size": [130, 60] },
+    { "id": "customers", "type": "external", "label": "Shoppers & Clients", "sublabel": "Browser & Mobile", "pos": [40, 260], "size": [130, 60] },
+    { "id": "redis_cache", "type": "database", "label": "Upstash Redis", "sublabel": "Rate Limit & Token Bucket", "pos": [240, 80], "size": [140, 60], "tag": "ioredis" },
+    { "id": "middleware", "type": "security", "label": "Next.js Middleware", "sublabel": "Security Headers & Route Guard", "pos": [240, 260], "size": [140, 60], "tag": "Edge Runtime" },
+    { "id": "auth_service", "type": "security", "label": "Auth & MFA Engine", "sublabel": "Argon2id & TOTP Sessions", "pos": [240, 440], "size": [140, 60], "tag": "HTTP-only JWT" },
+    { "id": "admin_ui", "type": "frontend", "label": "Admin Dashboard", "sublabel": "/admin App Router", "pos": [460, 80], "size": [140, 60], "tag": "RBAC Guarded" },
+    { "id": "storefront_ui", "type": "frontend", "label": "Storefront UI", "sublabel": "Next.js 14 App Router", "pos": [460, 260], "size": [140, 60], "tag": "Framer Motion" },
+    { "id": "admin_api", "type": "backend", "label": "Admin API Handlers", "sublabel": "Inventory & Analytics", "pos": [690, 80], "size": [140, 60], "tag": "Zod Validation" },
+    { "id": "api_handlers", "type": "backend", "label": "Core Route Handlers", "sublabel": "Cart, Orders & Products", "pos": [690, 260], "size": [140, 60], "tag": "Server Actions" },
+    { "id": "payments_gateway", "type": "external", "label": "Razorpay Gateway", "sublabel": "Checkout & Webhooks", "pos": [690, 440], "size": [140, 60], "tag": "HMAC-SHA256" },
+    { "id": "storage_cdn", "type": "cloud", "label": "Media & Asset CDN", "sublabel": "Cloudinary / Storage", "pos": [920, 80], "size": [140, 60], "tag": "Fashion Imagery" },
+    { "id": "database", "type": "database", "label": "PostgreSQL Database", "sublabel": "Prisma ORM Client", "pos": [920, 260], "size": [140, 60], "tag": "Neon / Supabase" },
+    { "id": "email_service", "type": "external", "label": "Resend Email", "sublabel": "Transactional Order Receipts", "pos": [920, 440], "size": [140, 60], "tag": "Email SMTP" }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Next.js 14 Full-Stack Application Boundary",
+      "wraps": ["middleware", "redis_cache", "auth_service", "admin_ui", "storefront_ui", "admin_api", "api_handlers"]
+    },
+    {
+      "kind": "security-group",
+      "label": "Data Tier (Prisma Schema)",
+      "wraps": ["database"]
+    }
+  ],
+  "connections": [
+    { "id": "admin-login", "from": "admin_users", "to": "middleware", "label": "Staff Auth", "variant": "security" },
+    { "id": "customer-traffic", "from": "customers", "to": "middleware", "label": "HTTPS", "variant": "emphasis" },
+    { "id": "middleware-ratelimit", "from": "middleware", "to": "redis_cache", "label": "Rate Limit", "fromSide": "top", "toSide": "bottom" },
+    { "id": "middleware-auth", "from": "middleware", "to": "auth_service", "label": "Session JWT", "variant": "security", "fromSide": "bottom", "toSide": "top" },
+    { "id": "route-admin-ui", "from": "middleware", "to": "admin_ui", "label": "RBAC Guard", "variant": "security" },
+    { "id": "route-storefront", "from": "middleware", "to": "storefront_ui", "label": "Storefront", "variant": "emphasis" },
+    { "id": "ui-to-api", "from": "storefront_ui", "to": "api_handlers", "label": "Fetch / Actions" },
+    { "id": "admin-ui-to-api", "from": "admin_ui", "to": "admin_api", "label": "Admin REST" },
+    { "id": "admin-to-media", "from": "admin_api", "to": "storage_cdn", "label": "Upload CDN", "variant": "dashed" },
+    { "id": "admin-to-db", "from": "admin_api", "to": "database", "label": "Prisma SQL", "fromSide": "right", "toSide": "top" },
+    { "id": "api-to-db", "from": "api_handlers", "to": "database", "label": "Prisma ORM", "variant": "emphasis" },
+    { "id": "api-to-payments", "from": "api_handlers", "to": "payments_gateway", "label": "Razorpay API", "variant": "emphasis", "fromSide": "bottom", "toSide": "top" },
+    { "id": "api-to-email", "from": "api_handlers", "to": "email_service", "label": "Order Mail", "variant": "dashed", "fromSide": "bottom", "toSide": "left" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Storefront & Edge Routing",
+      "items": [
+        "Next.js 14 App Router with React 18 and Framer Motion micro-interactions",
+        "Edge Middleware enforces security headers, session tokens, and route guards",
+        "Upstash Redis backing rate-limiting and session token buckets"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Core API & Data Tier",
+      "items": [
+        "Server Actions and Route Handlers validated with strict Zod schemas",
+        "Prisma ORM managing multi-attribute product matrix and inventory stock",
+        "PostgreSQL database storing customers, orders, catalog, and audit trails"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "E-Commerce Integrations",
+      "items": [
+        "Razorpay payment processing with HMAC-SHA256 webhook verification",
+        "Resend email infrastructure dispatching order receipts and alerts",
+        "Cloudinary / CDN managing high-resolution editorial fashion imagery"
+      ]
+    }
+  ]
+}

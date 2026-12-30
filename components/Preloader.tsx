@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence } from "motion/react";
 import { SidzilIcon } from "./Logo";
 import { useBrand } from "@/context/BrandContext";
 
@@ -47,7 +47,7 @@ export default function Preloader() {
             opacity: 0,
             transition: { duration: 0.4, ease: "easeOut" },
           }}
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-[#FFF9F1]"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-[#FAF9F6]"
         >
           <div className="flex flex-col items-center justify-center select-none">
             <SidzilIcon className="h-16 w-16 text-[#35221A] animate-pulse mb-3" />

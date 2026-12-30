@@ -46,7 +46,7 @@ export default function ResetPasswordPage() {
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-[#FFF9F1] py-8 px-6 sm:px-10 shadow-lg rounded-3xl border border-[#E7D6C1]">
+        <div className="bg-[#FAF9F6] py-8 px-6 sm:px-10 shadow-lg rounded-3xl border border-[#E7D6C1]">
           {success ? (
             <div className="text-center space-y-4">
               <div className="w-14 h-14 bg-emerald-100 rounded-full flex items-center justify-center mx-auto text-emerald-700">

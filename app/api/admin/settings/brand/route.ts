@@ -53,7 +53,7 @@ export async function GET() {
     }
 
     return successResponse({ settings });
-  } catch (err: any) {
+  } catch {
     return errorResponse("Failed to fetch brand settings", 500);
   }
 }
@@ -132,13 +132,16 @@ export async function PUT(req: NextRequest) {
       { brandName: data.brandName, tagline: data.tagline }
     );
 
+    const { invalidateBrandSettingsCache } = await import("@/lib/redis");
+    await invalidateBrandSettingsCache();
+
     revalidatePath("/", "layout");
     revalidatePath("/");
     revalidatePath("/about");
     revalidatePath("/contact");
 
     return successResponse({ settings, message: "Brand settings updated successfully" });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Error updating brand settings:", err);
     return errorResponse("Failed to update brand settings", 500);
   }

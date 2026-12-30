@@ -8,11 +8,23 @@ async function main() {
 
   // 1. Clean existing records in safe order
   await prisma.auditLog.deleteMany();
+  await prisma.securityEvent.deleteMany();
+  await prisma.notification.deleteMany();
+  await prisma.notificationPreference.deleteMany();
+  await prisma.inventoryReservation.deleteMany();
   await prisma.inventoryTransaction.deleteMany();
   await prisma.review.deleteMany();
   await prisma.couponUsage.deleteMany();
   await prisma.coupon.deleteMany();
+  await prisma.paymentAttempt.deleteMany();
+  await prisma.refund.deleteMany();
   await prisma.payment.deleteMany();
+  await prisma.shipmentTracking.deleteMany();
+  await prisma.shipment.deleteMany();
+  await prisma.shippingMethod.deleteMany();
+  await prisma.returnItem.deleteMany();
+  await prisma.returnRequest.deleteMany();
+  await prisma.orderStatusHistory.deleteMany();
   await prisma.orderItem.deleteMany();
   await prisma.order.deleteMany();
   await prisma.cartItem.deleteMany();
@@ -20,14 +32,98 @@ async function main() {
   await prisma.wishlistItem.deleteMany();
   await prisma.wishlist.deleteMany();
   await prisma.address.deleteMany();
-  await prisma.productVariant.deleteMany();
   await prisma.productImage.deleteMany();
+  await prisma.productVariant.deleteMany();
   await prisma.product.deleteMany();
   await prisma.category.deleteMany();
   await prisma.collection.deleteMany();
+  await prisma.rolePermission.deleteMany();
+  await prisma.userRole.deleteMany();
+  await prisma.permission.deleteMany();
+  await prisma.role.deleteMany();
   await prisma.user.deleteMany();
   await prisma.newsletterSubscriber.deleteMany();
   await prisma.contactMessage.deleteMany();
+  await prisma.storeSettings.deleteMany();
+
+  // 1.1 Seed RBAC Roles & Permissions
+  const roles = await Promise.all([
+    prisma.role.create({ data: { name: "SUPER_ADMIN", description: "Full unrestricted platform access" } }),
+    prisma.role.create({ data: { name: "ADMIN", description: "Operational catalog, order, and customer administration" } }),
+    prisma.role.create({ data: { name: "MANAGER", description: "Inventory, coupon, and fulfillment management" } }),
+    prisma.role.create({ data: { name: "STAFF", description: "Order viewing and customer support" } }),
+    prisma.role.create({ data: { name: "CUSTOMER", description: "Standard shopper account" } }),
+  ]);
+
+  const roleMap = new Map(roles.map((r) => [r.name, r.id]));
+
+  const permissionsList = [
+    { name: "product.read", module: "product", description: "View products" },
+    { name: "product.create", module: "product", description: "Create products" },
+    { name: "product.update", module: "product", description: "Update products" },
+    { name: "product.delete", module: "product", description: "Archive products" },
+    { name: "inventory.read", module: "inventory", description: "View stock levels" },
+    { name: "inventory.update", module: "inventory", description: "Adjust stock" },
+    { name: "order.read", module: "order", description: "View customer orders" },
+    { name: "order.update", module: "order", description: "Update order status" },
+    { name: "order.cancel", module: "order", description: "Cancel orders" },
+    { name: "coupon.create", module: "coupon", description: "Create discount coupons" },
+    { name: "analytics.read", module: "analytics", description: "View store metrics" },
+    { name: "settings.update", module: "settings", description: "Change store settings" },
+  ];
+
+  const permissions = await Promise.all(
+    permissionsList.map((p) => prisma.permission.create({ data: p }))
+  );
+
+  // Link all permissions to SUPER_ADMIN
+  const superAdminRoleId = roleMap.get("SUPER_ADMIN")!;
+  await Promise.all(
+    permissions.map((p) =>
+      prisma.rolePermission.create({
+        data: { roleId: superAdminRoleId, permissionId: p.id },
+      })
+    )
+  );
+
+  // 1.2 Seed Shipping Methods
+  await prisma.shippingMethod.createMany({
+    data: [
+      {
+        name: "Standard Ground Delivery",
+        code: "STANDARD",
+        price: 99,
+        minOrderFree: 1999,
+        estimatedDays: "3-5 Business Days",
+        isActive: true,
+      },
+      {
+        name: "Express Air Priority",
+        code: "EXPRESS",
+        price: 199,
+        minOrderFree: 3999,
+        estimatedDays: "1-2 Business Days",
+        isActive: true,
+      },
+    ],
+  });
+
+  // 1.3 Seed Store Settings
+  await prisma.storeSettings.upsert({
+    where: { id: "default" },
+    create: {
+      id: "default",
+      storeName: "SIDZIL",
+      currency: "INR",
+      taxRate: 0.12,
+      freeShippingThreshold: 1999,
+      flatShippingFee: 99,
+      supportEmail: "support@sidzil.com",
+      supportPhone: "+91 98765 43210",
+      maintenanceMode: false,
+    },
+    update: {},
+  });
 
   // 2. Create Users
   const adminPasswordHash = await bcrypt.hash("Admin@Sidzil2026!", 10);
@@ -41,6 +137,9 @@ async function main() {
       passwordHash: adminPasswordHash,
       role: "SUPER_ADMIN",
       emailVerified: new Date(),
+      userRoles: {
+        create: { roleId: superAdminRoleId },
+      },
     },
   });
 
@@ -52,6 +151,9 @@ async function main() {
       passwordHash: customerPasswordHash,
       role: "CUSTOMER",
       emailVerified: new Date(),
+      userRoles: {
+        create: { roleId: roleMap.get("CUSTOMER")! },
+      },
     },
   });
 
@@ -416,10 +518,18 @@ async function main() {
         categoryId,
         collectionId,
         images: {
-          create: p.images.map((img) => ({
+          create: p.images.map((img, idx) => ({
+            imageUrl: img.url,
+            storageKey: `products/seed/${p.sku.toLowerCase()}-${idx}.webp`,
+            altText: img.alt,
+            sortOrder: img.position ?? idx,
+            isPrimary: (img.position ?? idx) === 0,
+            fileSize: 245000,
+            mimeType: "image/webp",
+            // Legacy compatibility
             url: img.url,
             alt: img.alt,
-            position: img.position,
+            position: img.position ?? idx,
           })),
         },
       },
@@ -542,8 +652,20 @@ async function main() {
         shipping: 0,
         total: firstVariant.price - 200,
         status: "CONFIRMED",
+        paymentStatus: "PAID",
+        fulfillmentStatus: "PROCESSING",
         idempotencyKey: "idem_demo_order_001",
         notes: "Leave package with building security if unavailable.",
+        statusHistory: {
+          create: [
+            {
+              fromStatus: "PLACED",
+              toStatus: "CONFIRMED",
+              reason: "Payment verified and captured via Razorpay UPI",
+              changedBy: "SYSTEM",
+            },
+          ],
+        },
         items: {
           create: [
             {

@@ -30,8 +30,7 @@ export async function sendEmail({ to, subject, html }: EmailPayload) {
       console.error("Failed to send email via Resend:", e);
     }
   } else {
-    // Log development dispatch
-    console.log(`📨 [DEMO EMAIL DISPATCH] To: ${to} | Subject: ${subject}`);
+    console.warn(`[EMAIL] RESEND_API_KEY is not configured; skipped sending "${subject}" to ${to}`);
   }
 }
 

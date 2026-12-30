@@ -1,10 +1,9 @@
 import React from "react";
-import Link from "next/link";
-import { RotateCcw, CheckCircle2, AlertCircle } from "lucide-react";
+import { RotateCcw, CheckCircle2 } from "lucide-react";
 
 export default function ReturnsPage() {
   return (
-    <div className="pt-28 pb-20 bg-[#FFF9F1] min-h-screen">
+    <div className="pt-28 pb-20 bg-[#FAF9F6] min-h-screen">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="py-8 border-b border-[#E7D6C1] mb-8">
           <span className="text-xs font-bold tracking-[0.25em] text-[#6B4633] uppercase">

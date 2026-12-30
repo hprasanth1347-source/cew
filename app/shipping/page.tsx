@@ -1,10 +1,10 @@
 import React from "react";
 import Link from "next/link";
-import { Truck, Clock, ShieldCheck, HelpCircle } from "lucide-react";
+import { Truck, Clock, ShieldCheck } from "lucide-react";
 
 export default function ShippingPage() {
   return (
-    <div className="pt-28 pb-20 bg-[#FFF9F1] min-h-screen">
+    <div className="pt-28 pb-20 bg-[#FAF9F6] min-h-screen">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="py-8 border-b border-[#E7D6C1] mb-8">
           <span className="text-xs font-bold tracking-[0.25em] text-[#6B4633] uppercase">

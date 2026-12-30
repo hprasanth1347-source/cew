@@ -7,7 +7,6 @@ import {
   Package,
   AlertTriangle,
   TrendingUp,
-  ArrowRight,
   Plus,
 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
@@ -22,7 +21,7 @@ export default async function AdminDashboardPage() {
     orders,
     lowStockVariants,
     recentOrders,
-    bestSellers,
+    bestSellersRaw,
   ] = await Promise.all([
     prisma.order.count(),
     prisma.user.count({ where: { role: "CUSTOMER" } }),
@@ -38,13 +37,28 @@ export default async function AdminDashboardPage() {
       orderBy: { createdAt: "desc" },
       include: { items: true },
     }),
-    prisma.orderItem.groupBy({
-      by: ["productName"],
-      _sum: { quantity: true, totalPrice: true },
-      orderBy: { _sum: { quantity: "desc" } },
-      take: 4,
+    prisma.orderItem.findMany({
+      include: { order: { select: { status: true } } },
     }),
   ]);
+
+  // Aggregate best sellers safely in memory
+  const bestSellerMap: Record<string, { productName: string; quantity: number; revenue: number }> = {};
+  for (const it of bestSellersRaw) {
+    if (it.order?.status === "CANCELLED" || it.order?.status === "REFUNDED") continue;
+    if (!bestSellerMap[it.productName]) {
+      bestSellerMap[it.productName] = { productName: it.productName, quantity: 0, revenue: 0 };
+    }
+    bestSellerMap[it.productName].quantity += it.quantity;
+    bestSellerMap[it.productName].revenue += it.totalPrice;
+  }
+  const bestSellers = Object.values(bestSellerMap)
+    .sort((a, b) => b.quantity - a.quantity)
+    .slice(0, 4)
+    .map((b) => ({
+      productName: b.productName,
+      _sum: { quantity: b.quantity, totalPrice: b.revenue },
+    }));
 
   const totalRevenue = orders
     .filter((o) => o.status !== "CANCELLED" && o.status !== "REFUNDED")
@@ -70,13 +84,13 @@ export default async function AdminDashboardPage() {
         <div className="flex items-center gap-3">
           <Link
             href="/admin/products/new"
-            className="px-4 py-2.5 bg-[#4B2F23] hover:bg-[#35221A] text-[#FFF9F1] text-xs font-bold uppercase tracking-wider rounded-lg transition shadow flex items-center gap-1.5"
+            className="px-4 py-2.5 bg-[#4B2F23] hover:bg-[#35221A] text-[#FAF9F6] text-xs font-bold uppercase tracking-wider rounded-lg transition shadow flex items-center gap-1.5"
           >
             <Plus className="w-4 h-4" /> Add Product
           </Link>
           <Link
             href="/admin/orders"
-            className="px-4 py-2.5 border border-[#B89F87] bg-[#FFF9F1] text-[#35221A] hover:bg-[#E7D6C1] text-xs font-bold uppercase tracking-wider rounded-lg transition"
+            className="px-4 py-2.5 border border-[#B89F87] bg-[#FAF9F6] text-[#35221A] hover:bg-[#E7D6C1] text-xs font-bold uppercase tracking-wider rounded-lg transition"
           >
             Manage Orders
           </Link>
@@ -86,7 +100,7 @@ export default async function AdminDashboardPage() {
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {/* Total Revenue */}
-        <div className="bg-[#FFF9F1] p-6 rounded-2xl border border-[#E7D6C1] shadow-sm">
+        <Link href="/admin/analytics" className="bg-[#FAF9F6] p-6 rounded-2xl border border-[#E7D6C1] shadow-sm hover:border-[#B89F87] transition block">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-bold uppercase tracking-wider text-[#6B4633]">
               TOTAL REVENUE
@@ -99,12 +113,12 @@ export default async function AdminDashboardPage() {
             ₹{totalRevenue.toLocaleString("en-IN")}
           </div>
           <p className="text-[11px] text-green-700 font-semibold mt-1 flex items-center gap-1">
-            <TrendingUp className="w-3 h-3" /> Realized gross sales
+            <TrendingUp className="w-3 h-3" /> View analytics →
           </p>
-        </div>
+        </Link>
 
         {/* Total Orders */}
-        <div className="bg-[#FFF9F1] p-6 rounded-2xl border border-[#E7D6C1] shadow-sm">
+        <Link href="/admin/orders" className="bg-[#FAF9F6] p-6 rounded-2xl border border-[#E7D6C1] shadow-sm hover:border-[#B89F87] transition block">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-bold uppercase tracking-wider text-[#6B4633]">
               TOTAL ORDERS
@@ -117,10 +131,10 @@ export default async function AdminDashboardPage() {
           <p className="text-[11px] text-[#6B4633] mt-1 font-mono">
             Avg Order: ₹{avgOrderValue.toLocaleString("en-IN")}
           </p>
-        </div>
+        </Link>
 
         {/* Total Customers */}
-        <div className="bg-[#FFF9F1] p-6 rounded-2xl border border-[#E7D6C1] shadow-sm">
+        <Link href="/admin/users" className="bg-[#FAF9F6] p-6 rounded-2xl border border-[#E7D6C1] shadow-sm hover:border-[#B89F87] transition block">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-bold uppercase tracking-wider text-[#6B4633]">
               REGISTERED CLIENTELE
@@ -130,14 +144,14 @@ export default async function AdminDashboardPage() {
             </div>
           </div>
           <div className="text-2xl font-extrabold text-[#35221A]">{totalCustomers}</div>
-          <p className="text-[11px] text-[#6B4633] mt-1">Active customer accounts</p>
-        </div>
+          <p className="text-[11px] text-[#6B4633] mt-1">Manage accounts →</p>
+        </Link>
 
         {/* Products & Inventory */}
-        <div className="bg-[#FFF9F1] p-6 rounded-2xl border border-[#E7D6C1] shadow-sm">
+        <Link href="/admin/products" className="bg-[#FAF9F6] p-6 rounded-2xl border border-[#E7D6C1] shadow-sm hover:border-[#B89F87] transition block">
           <div className="flex items-center justify-between mb-3">
             <span className="text-xs font-bold uppercase tracking-wider text-[#6B4633]">
-              PRODUCTS & STOCK
+              PRODUCTS &amp; STOCK
             </span>
             <div className="w-8 h-8 rounded-full bg-[#E7D6C1] flex items-center justify-center text-[#4B2F23]">
               <Package className="w-4 h-4" />
@@ -147,13 +161,37 @@ export default async function AdminDashboardPage() {
           <p className="text-[11px] text-amber-800 font-semibold mt-1">
             {lowStockVariants.length} variants need restocking
           </p>
-        </div>
+        </Link>
+      </div>
+
+      {/* Quick Admin Route Links */}
+      <div className="flex flex-wrap gap-2">
+        {[
+          { label: "Shipments", href: "/admin/shipments" },
+          { label: "Returns & Refunds", href: "/admin/returns" },
+          { label: "Collections", href: "/admin/collections" },
+          { label: "Categories", href: "/admin/categories" },
+          { label: "Coupons", href: "/admin/coupons" },
+          { label: "Reviews", href: "/admin/reviews" },
+          { label: "Inquiries & Newsletter", href: "/admin/messages" },
+          { label: "Audit Logs", href: "/admin/audit" },
+          { label: "Store Settings", href: "/admin/settings" },
+          { label: "Security & 2FA", href: "/admin/security" },
+        ].map((q) => (
+          <Link
+            key={q.href}
+            href={q.href}
+            className="px-3.5 py-1.5 rounded-full bg-[#FAF9F6] border border-[#E7D6C1] text-[11px] font-semibold text-[#4B2F23] hover:bg-[#4B2F23] hover:text-[#FAF9F6] transition"
+          >
+            {q.label}
+          </Link>
+        ))}
       </div>
 
       {/* Grid: Recent Orders & Low Stock Alerts */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Recent Orders Table */}
-        <div className="lg:col-span-8 bg-[#FFF9F1] rounded-2xl border border-[#E7D6C1] p-6 shadow-sm">
+        <div className="lg:col-span-8 bg-[#FAF9F6] rounded-2xl border border-[#E7D6C1] p-6 shadow-sm">
           <div className="flex items-center justify-between mb-6 pb-3 border-b border-[#E7D6C1]">
             <h2 className="text-sm font-bold font-serif uppercase tracking-wider text-[#35221A]">
               RECENT CUSTOMER ORDERS
@@ -212,7 +250,7 @@ export default async function AdminDashboardPage() {
         {/* Low Stock Alerts & Best Sellers */}
         <div className="lg:col-span-4 space-y-6">
           {/* Low Stock Widget */}
-          <div className="bg-[#FFF9F1] rounded-2xl border border-[#E7D6C1] p-6 shadow-sm">
+          <div className="bg-[#FAF9F6] rounded-2xl border border-[#E7D6C1] p-6 shadow-sm">
             <div className="flex items-center gap-2 mb-4 pb-2 border-b border-[#E7D6C1]">
               <AlertTriangle className="w-4 h-4 text-amber-700" />
               <h3 className="text-xs font-bold font-serif uppercase tracking-wider text-[#35221A]">
@@ -250,7 +288,7 @@ export default async function AdminDashboardPage() {
           </div>
 
           {/* Best Sellers */}
-          <div className="bg-[#FFF9F1] rounded-2xl border border-[#E7D6C1] p-6 shadow-sm">
+          <div className="bg-[#FAF9F6] rounded-2xl border border-[#E7D6C1] p-6 shadow-sm">
             <h3 className="text-xs font-bold font-serif uppercase tracking-wider text-[#35221A] mb-4 pb-2 border-b border-[#E7D6C1]">
               TOP DEMAND SILHOUETTES
             </h3>
